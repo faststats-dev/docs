@@ -16,15 +16,44 @@ runtime with `setConsentMode`.
 
 With granted consent, the SDK keeps an anonymous identifier in `localStorage`
 and session state in browser storage. This allows it to recognize returning
-visitors and measure sessions. Anonymous mode stores no anonymous identifier,
-so visitors cannot be recognized across reloads.
+visitors and measure sessions.
+
+Anonymous mode stores nothing in the browser. The session lives in memory, so a
+reload starts a new session. To still count unique visitors, FastStats derives
+a visitor ID on its servers, as described below.
+
+## How Cookieless Visitors Are Counted
+
+For each cookieless request, FastStats computes a visitor ID from the IP
+address, the user agent, your site, and a secret salt that changes every day
+(UTC).
+
+- A visitor keeps the same ID for the rest of the day on one site, across
+  reloads and sessions.
+- On the next day, or on another site, the same visitor gets an unrelated ID.
+  Cookieless visitors are never recognized as returning on a later day.
+- Each salt is deleted when its day ends. Without it, that day's IDs can no
+  longer be traced back to an IP address.
+
+| Data                | Stored                                                    |
+| ------------------- | --------------------------------------------------------- |
+| IP address          | No. Used for the visitor ID, country and IP rules only    |
+| User agent          | No. Only browser, OS, their versions and device type      |
+| Daily visitor ID    | Yes                                                       |
+| Session ID          | Yes. Created in the browser and kept in memory            |
+| External ID, traits | No. [Identification](/web-analytics/identify) is disabled |
+
+<Callout type="info">
+	Cookieless mode still processes each visitor's IP address and user agent to
+	compute the daily ID. Describe this in your privacy notice.
+</Callout>
 
 ## Consent Modes
 
 | Mode          | Behavior                                           |
 | ------------- | -------------------------------------------------- |
 | `"granted"`   | Tracks normally and stores an anonymous identifier |
-| `"anonymous"` | Tracks without a stored anonymous identifier       |
+| `"anonymous"` | Tracks with a daily ID and stores nothing          |
 | `"denied"`    | Sends no analytics and stops optional extensions   |
 
 The default is `"granted"`. If consent has not yet been decided, start with

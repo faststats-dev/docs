@@ -176,5 +176,6 @@ that rewrites the same element many times a second does not bloat the recording.
 Replay follows your consent setup. Setting consent to `"denied"` stops the
 recorder and discards buffered events. Switching between `"anonymous"` and
 `"granted"` drops what is buffered and starts a new recording, so the two modes
-never share one. In anonymous and cookieless mode recordings are not linked to
-an anonymous visitor. See [Consent and Cookieless](/web-analytics/consent).
+never share one. In anonymous and cookieless mode a recording is linked to the
+visitor's daily ID instead of a stored one. See
+[Consent and Cookieless](/web-analytics/consent).
