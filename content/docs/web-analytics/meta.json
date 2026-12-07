@@ -8,6 +8,7 @@
 		"react",
 		"nuxt",
 		"javascript",
+		"migrations",
 		"---Usage---",
 		"configuration",
 		"events",
@@ -18,6 +19,7 @@
 		"sourcemaps",
 		"web-vitals",
 		"session-replay",
+		"click-signals",
 		"---Feature Flags---",
 		"...feature-flags"
 	]

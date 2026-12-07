@@ -1,0 +1,83 @@
+---
+title: Click Signals
+description: Find rage, dead, slow, error and disabled clicks
+icon: Pointer
+---
+
+Click signals report clicks that went wrong, such as a visitor clicking the same
+spot again and again or a button that does nothing. They work with or without
+[session replay](/web-analytics/session-replay).
+
+## Enable Click Signals
+
+Add the click signals extension. It needs version 0.17.0 or later.
+
+<Tabs items={["React", "Nuxt", "JavaScript"]}>
+	<Tab value="React">
+
+```tsx
+import { clickSignals } from "@faststats/react/clicks";
+
+<Analytics siteKey="your_site_key" extensions={[clickSignals()]} />;
+```
+
+    </Tab>
+    <Tab value="Nuxt">
+
+```ts title="nuxt.config.ts"
+faststats: {
+	siteKey: "your_site_key",
+	extensions: { clickSignals: true },
+}
+```
+
+    </Tab>
+    <Tab value="JavaScript">
+
+```ts
+import { init } from "@faststats/web";
+import { clickSignals } from "@faststats/web/clicks";
+
+init({
+	siteKey: "your_site_key",
+	extensions: [clickSignals()],
+});
+```
+
+    </Tab>
+
+</Tabs>
+
+In Nuxt, pass an options object instead of `true` to configure it.
+
+## Signals
+
+| Event             | When it is sent                                          |
+| ----------------- | -------------------------------------------------------- |
+| `$rage_click`     | Three or more quick clicks on the same spot              |
+| `$dead_click`     | The page did not change within 2 seconds of a click      |
+| `$slow_click`     | The page changed, but more than a second after the click |
+| `$error_click`    | An uncaught error followed within a second of the click  |
+| `$disabled_click` | A disabled element was clicked twice within 3 seconds    |
+
+Clicks on elements that work without changing the page, such as text fields or
+links that open a new tab, are never dead.
+
+Each signal describes the clicked element with properties such as
+`element_tag`, `element_selector`, `element_id`, and `element_label`. Text the
+visitor typed or saw is never sent. Add `data-faststats="checkout"` to an
+element to give it a readable name.
+
+## Options
+
+| Option        | Type      | Default | Description                                                |
+| ------------- | --------- | ------- | ---------------------------------------------------------- |
+| `ignore`      | `string`  | none    | Ignores clicks inside elements matching this CSS selector  |
+| `autocapture` | `boolean` | `false` | Also sends `$click` for every click on a clickable element |
+
+```ts
+clickSignals({ ignore: ".map, [data-no-signals]", autocapture: true });
+```
+
+Each kind of signal is reported at most once per element on a page. With
+session replay running, signals are also marked on the replay timeline.

@@ -8,17 +8,17 @@ icon: ShieldCheck
 	This is not legal advice. Consult a lawyer for your specific use case.
 </Callout>
 
-FastStats supports normal analytics, anonymous cookieless analytics, and fully
-disabled collection. Choose an initial mode with `consent` and change it at
-runtime with `setConsentMode`.
+Two options decide what FastStats collects. `consent` is the visitor's answer
+to your consent request, and `cookieless` decides when to track without storing
+identifiers. Change the answer at runtime with `setConsent`.
 
 ## How Identifiers Work
 
-With granted consent, the SDK keeps an anonymous identifier in `localStorage`
+With full tracking, the SDK keeps an anonymous identifier in `localStorage`
 and session state in browser storage. This allows it to recognize returning
 visitors and measure sessions.
 
-Anonymous mode stores nothing in the browser. The session lives in memory, so a
+Cookieless mode stores nothing in the browser. The session lives in memory, so a
 reload starts a new session. To still count unique visitors, FastStats derives
 a visitor ID on its servers, as described below.
 
@@ -48,22 +48,39 @@ address, the user agent, your site, and a secret salt that changes every day
 	compute the daily ID. Describe this in your privacy notice.
 </Callout>
 
-## Consent Modes
+## Consent
 
-| Mode          | Behavior                                           |
-| ------------- | -------------------------------------------------- |
-| `"granted"`   | Tracks normally and stores an anonymous identifier |
-| `"anonymous"` | Tracks with a daily ID and stores nothing          |
-| `"denied"`    | Sends no analytics and stops optional extensions   |
+| Value       | Meaning                          |
+| ----------- | -------------------------------- |
+| `"granted"` | The visitor accepted             |
+| `"pending"` | The visitor has not answered yet |
+| `"denied"`  | The visitor declined             |
 
-The default is `"granted"`. If consent has not yet been decided, start with
-`"anonymous"` for cookieless counts or `"denied"` to send nothing.
+The default is `"granted"`. On a site with a consent banner, start with
+`"pending"` and set the answer once the visitor gives it.
+
+## Cookieless Mode
+
+`cookieless` decides when to track without storing identifiers. The default is
+`"never"`.
+
+| `cookieless`     | `"granted"` | `"pending"` | `"denied"` |
+| ---------------- | ----------- | ----------- | ---------- |
+| `"never"`        | full        | nothing     | nothing    |
+| `"untilGranted"` | full        | cookieless  | cookieless |
+| `"always"`       | cookieless  | cookieless  | nothing    |
+
+"Nothing" sends no analytics and stops all extensions.
 
 <Tabs items={["React", "Nuxt", "JavaScript"]}>
 	<Tab value="React">
 
 ```tsx
-<Analytics siteKey="your_site_key" consent="denied" />
+<Analytics
+	siteKey="your_site_key"
+	consent="pending"
+	cookieless="untilGranted"
+/>
 ```
 
     </Tab>
@@ -72,7 +89,8 @@ The default is `"granted"`. If consent has not yet been decided, start with
 ```ts title="nuxt.config.ts"
 faststats: {
 	siteKey: "your_site_key",
-	consent: "denied",
+	consent: "pending",
+	cookieless: "untilGranted",
 }
 ```
 
@@ -80,15 +98,16 @@ faststats: {
     <Tab value="JavaScript">
 
 ```ts
-init({ siteKey: "your_site_key", consent: "denied" });
+init({
+	siteKey: "your_site_key",
+	consent: "pending",
+	cookieless: "untilGranted",
+});
 ```
 
     </Tab>
 
 </Tabs>
-
-Set `cookieless: true` when a site should always avoid stored identifiers. This
-forces cookieless collection even while consent is `"granted"`.
 
 ## Update Consent at Runtime
 
@@ -96,16 +115,13 @@ forces cookieless collection even while consent is `"granted"`.
 	<Tab value="React">
 
 ```tsx
-import { useConsentMode } from "@faststats/react";
+import { useConsent } from "@faststats/react";
 
-const setConsentMode = useConsentMode();
+const [consent, setConsent] = useConsent();
 
-<button onClick={() => setConsentMode("granted")}>Accept</button>
-<button onClick={() => setConsentMode("denied")}>Decline</button>
+<button onClick={() => setConsent("granted")}>Accept</button>
+<button onClick={() => setConsent("denied")}>Decline</button>
 ```
-
-React also exports `useOptIn` and `useOptOut` as shortcuts for setting
-`"granted"` and `"denied"`.
 
     </Tab>
     <Tab value="Nuxt">
@@ -113,32 +129,28 @@ React also exports `useOptIn` and `useOptOut` as shortcuts for setting
 ```ts
 const { $faststats } = useNuxtApp();
 
-$faststats.setConsentMode("granted");
+$faststats.setConsent("granted");
 ```
 
     </Tab>
     <Tab value="JavaScript">
 
 ```ts
-import { setConsentMode } from "@faststats/web";
+import { setConsent } from "@faststats/web";
 
-setConsentMode("granted");
+setConsent("granted");
 ```
 
     </Tab>
 
 </Tabs>
 
-Switching to `"denied"` stops collection and discards data buffered by active
-extensions. Switching back starts tracking again. Moving between `"anonymous"`
-and `"granted"` rotates the page and identity context so the two modes do not
-share an anonymous identifier.
+When tracking stops, buffered data is discarded, and `"denied"` also forgets the
+[identified user](/web-analytics/identify).
 
-## Controlled React Consent
+In React you can also pass your consent manager's state as the `consent` prop;
+changes are applied to the running client.
 
-The React component applies changes to its `consent` prop to the active client,
-which works well when your consent manager already exposes React state.
+## Upgrading from 0.16
 
-```tsx
-<Analytics siteKey="your_site_key" consent={consentMode} />
-```
+See [0.16 to 0.17](/web-analytics/migrations/v0-17).

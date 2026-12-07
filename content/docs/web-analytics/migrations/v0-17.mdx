@@ -1,0 +1,115 @@
+---
+title: 0.16 to 0.17
+description: Upgrade the FastStats Web SDK from 0.16.x to 0.17.0
+---
+
+This guide covers the breaking changes in `@faststats/web`, `@faststats/react`,
+and `@faststats/nuxt` between `0.16.x` and `0.17.0`. Update all FastStats
+packages together.
+
+```npm
+npm install @faststats/web@0.17 @faststats/react@0.17
+```
+
+## Consent
+
+`consent` is now only the visitor's answer: `"granted"`, `"pending"`, or
+`"denied"`. When to track without storing identifiers moved to the
+`cookieless` option, which takes `"never"`, `"untilGranted"`, or `"always"`.
+
+| 0.16                        | 0.17                                                  |
+| --------------------------- | ----------------------------------------------------- |
+| `cookieless: true`          | `cookieless: "always"`                                |
+| `consent: "anonymous"`      | `consent: "pending"`, `cookieless: "untilGranted"`    |
+| `setConsentMode(mode)`      | `setConsent(consent)`                                 |
+| `client.setConsentMode()`   | `client.setConsent()`, read it with `client.consent`  |
+| `useConsentMode()`          | `useConsent()`, which returns `[consent, setConsent]` |
+| `useOptIn()`, `useOptOut()` | `const [, setConsent] = useConsent()`                 |
+
+**Old Code**
+
+```tsx
+// 0.16
+import { Analytics, useOptIn, useOptOut } from "@faststats/react";
+
+<Analytics siteKey="your_site_key" consent="anonymous" />;
+
+const optIn = useOptIn();
+const optOut = useOptOut();
+```
+
+**New Code**
+
+```tsx
+// 0.17
+import { Analytics, useConsent } from "@faststats/react";
+
+<Analytics
+	siteKey="your_site_key"
+	consent="pending"
+	cookieless="untilGranted"
+/>;
+
+const [consent, setConsent] = useConsent();
+setConsent("granted");
+setConsent("denied");
+```
+
+With `cookieless: "untilGranted"`, a visitor who declines is still counted
+cookieless, as `"anonymous"` was before they answered. To send nothing after
+they decline, keep the default `cookieless: "never"`, which sends nothing until
+they accept. See [Consent and Cookieless](/web-analytics/consent) for every
+combination.
+
+## Extension Entry Points
+
+The feature entry points now export only their extension function and its
+options. Pass the extension in the client's `extensions` instead of creating a
+tracker yourself.
+
+| Entry point                 | Removed                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `@faststats/web/error`      | the default `ErrorTracker` export, `ErrorEntry`, `ErrorTrackingOptions` |
+| `@faststats/web/replay`     | the default `ReplayTracker` export, `ReplayTrackerOptions`              |
+| `@faststats/web/web-vitals` | the default `WebVitalsTracker` export, `WebVitalsOptions`               |
+
+```ts
+import { init } from "@faststats/web";
+import { errorTracking } from "@faststats/web/error";
+import { sessionReplay } from "@faststats/web/replay";
+import { webVitals } from "@faststats/web/web-vitals";
+
+init({
+	siteKey: "your_site_key",
+	extensions: [errorTracking(), webVitals(), sessionReplay()],
+});
+```
+
+## Error Tracking Options
+
+`errorTracking()` no longer takes options. Remove `flushInterval` and
+`maxQueueSize`. In Nuxt, `extensions.errorTracking` is now a boolean.
+
+```ts title="nuxt.config.ts"
+faststats: {
+	siteKey: "your_site_key",
+	extensions: { errorTracking: true },
+}
+```
+
+## Session Replay Options
+
+`sessionReplay()` no longer accepts its internal tuning options. Remove
+`flushInterval`, `maxEvents`, `maxBatchSizeBytes`,
+`maxLowLatencyBatchSizeBytes`, `maxPendingBatches`, `maxQueueSizeBytes`,
+`compress`, and `mutationThrottle`. Privacy, console, network, and snapshot
+options are unchanged.
+
+## New in 0.17
+
+- [Click Signals](/web-analytics/click-signals) report rage, dead, slow, error,
+  and disabled clicks.
+- `<Analytics>` and the Nuxt module start the shared client, so functions like
+  `track()` from `@faststats/web` work outside components.
+- [Custom extensions](/web-analytics/configuration#custom-extensions) can send
+  events and signals.

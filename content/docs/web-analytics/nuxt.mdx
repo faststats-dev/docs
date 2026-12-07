@@ -27,6 +27,7 @@ export default defineNuxtConfig({
 			errorTracking: true,
 			webVitals: true,
 			sessionReplay: true,
+			clickSignals: true,
 		},
 	},
 });
@@ -68,6 +69,10 @@ function buy() {
 	<button type="button" @click="buy">Buy now</button>
 </template>
 ```
+
+The module also starts the shared client of `@faststats/web`, so code outside
+components, such as a Pinia store, can call `track` from `@faststats/web` or
+`identify` from `@faststats/web/identity` directly.
 
 ## Track Server Errors
 
