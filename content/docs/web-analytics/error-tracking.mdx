@@ -53,25 +53,8 @@ Errors are grouped by their type and message so the same error from many
 visitors does not flood your dashboard. Identical errors within a batch are
 counted instead of repeated.
 
-### Options
-
-| Option          | Type     | Default | Description                                              |
-| --------------- | -------- | ------- | -------------------------------------------------------- |
-| `flushInterval` | `number` | `5000`  | Milliseconds between batch uploads                       |
-| `maxQueueSize`  | `number` | `50`    | Errors held before an early flush and kept while offline |
-
-```ts
-errorTracking({ flushInterval: 10_000, maxQueueSize: 100 });
-```
-
-In Nuxt, pass the same object as `extensions.errorTracking`.
-
-The first error on a page is sent right away, so errors from short visits are
-not lost. Errors that follow are batched.
-
-Batches are also flushed when the page is hidden. If the collector is
-unreachable the queue is capped at `maxQueueSize` and the oldest errors are
-dropped. A batch the collector rejects is not retried.
+The first error on a page is sent right away, and the rest are batched every few
+seconds and when the page is hidden. `errorTracking()` takes no options.
 
 ## Report Errors by Hand
 

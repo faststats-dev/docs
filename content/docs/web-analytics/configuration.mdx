@@ -10,15 +10,18 @@ React and JavaScript use the same core options. Pass them as props to React's
 
 ## Core Options
 
-| Option       | Type                                   | Default                         | Description                                             |
-| ------------ | -------------------------------------- | ------------------------------- | ------------------------------------------------------- |
-| `siteKey`    | `string`                               | required                        | Project key that ties events to your FastStats project  |
-| `baseUrl`    | `string`                               | `https://metrics.faststats.dev` | Endpoint used by analytics and extensions               |
-| `debug`      | `boolean`                              | `false`                         | Logs SDK transport and extension diagnostics            |
-| `trackHash`  | `boolean`                              | `false`                         | Includes URL hashes and tracks hash-based route changes |
-| `cookieless` | `boolean`                              | `false`                         | Never stores an anonymous identifier                    |
-| `consent`    | `"anonymous" \| "granted" \| "denied"` | `"granted"`                     | Initial consent mode                                    |
-| `extensions` | `readonly AnalyticsExtension[]`        | `[]`                            | Optional trackers to start with the client              |
+| Option       | Type                                    | Default                         | Description                                             |
+| ------------ | --------------------------------------- | ------------------------------- | ------------------------------------------------------- |
+| `siteKey`    | `string`                                | required                        | Project key that ties events to your FastStats project  |
+| `baseUrl`    | `string`                                | `https://metrics.faststats.dev` | Endpoint used by analytics and extensions               |
+| `debug`      | `boolean`                               | `false`                         | Logs SDK transport and extension diagnostics            |
+| `trackHash`  | `boolean`                               | `false`                         | Includes URL hashes and tracks hash-based route changes |
+| `consent`    | `"granted" \| "pending" \| "denied"`    | `"granted"`                     | The visitor's answer to your consent request            |
+| `cookieless` | `"never" \| "untilGranted" \| "always"` | `"never"`                       | When to track without storing identifiers               |
+| `extensions` | `readonly AnalyticsExtension[]`         | `[]`                            | Optional trackers to start with the client              |
+
+See [Consent and Cookieless](/web-analytics/consent) for how `consent` and
+`cookieless` work together.
 
 The `siteKey` is public and safe to include in browser code. If it is missing
 or empty, the client logs a warning and tracks nothing. `baseUrl` applies
@@ -26,8 +29,8 @@ to the core and all built-in extensions.
 
 ## Extensions
 
-Error tracking, Web Vitals, and session replay are separate, tree-shakeable
-imports. Outbound link tracking is part of the core and needs no setup. With React or JavaScript, create each extension and add
+Error tracking, Web Vitals, session replay, and click signals are separate,
+tree-shakeable imports. Outbound link tracking is part of the core and needs no setup. With React or JavaScript, create each extension and add
 it to the `extensions` array.
 
 <Tabs items={["React", "JavaScript"]}>
@@ -35,6 +38,7 @@ it to the `extensions` array.
 
 ```tsx
 import { Analytics } from "@faststats/react";
+import { clickSignals } from "@faststats/react/clicks";
 import { errorTracking } from "@faststats/react/error";
 import { sessionReplay } from "@faststats/react/replay";
 import { webVitals } from "@faststats/react/web-vitals";
@@ -45,6 +49,7 @@ import { webVitals } from "@faststats/react/web-vitals";
 		errorTracking(),
 		webVitals(),
 		sessionReplay({ recordConsole: true }),
+		clickSignals(),
 	]}
 />;
 ```
@@ -54,6 +59,7 @@ import { webVitals } from "@faststats/react/web-vitals";
 
 ```ts
 import { init } from "@faststats/web";
+import { clickSignals } from "@faststats/web/clicks";
 import { errorTracking } from "@faststats/web/error";
 import { sessionReplay } from "@faststats/web/replay";
 import { webVitals } from "@faststats/web/web-vitals";
@@ -64,6 +70,7 @@ init({
 		errorTracking(),
 		webVitals(),
 		sessionReplay({ recordConsole: true }),
+		clickSignals(),
 	],
 });
 ```
@@ -84,15 +91,16 @@ export default defineNuxtConfig({
 			errorTracking: true,
 			webVitals: true,
 			sessionReplay: { recordConsole: true },
+			clickSignals: true,
 		},
 	},
 });
 ```
 
-Use `true` for default extension settings. `errorTracking` and `sessionReplay`
-also accept an options object; `webVitals` has no options. See [Error Tracking](/web-analytics/error-tracking),
-[Web Vitals](/web-analytics/web-vitals), and
-[Session Replay](/web-analytics/session-replay) for their options.
+Use `true` for default extension settings. `sessionReplay` and `clickSignals`
+also accept an options object; `errorTracking` and `webVitals` have no options.
+See [Session Replay](/web-analytics/session-replay) and
+[Click Signals](/web-analytics/click-signals) for their options.
 
 ## Lifecycle
 
@@ -110,13 +118,15 @@ analytics.start();
 analytics.destroy();
 ```
 
-React and Nuxt own this lifecycle and start their clients automatically.
+React and Nuxt own this lifecycle. Their client is the shared client, so the
+functions exported by `@faststats/web` and `@faststats/web/identity`, such as
+`track` and `identify`, also reach it from code outside components.
 
 ## Custom Extensions
 
 An extension is an object with a `name` and a `setup` function. `setup` receives
-a context with the client's settings and an `on` method for lifecycle hooks, and
-may return a cleanup function.
+a context with the client's settings, methods to send events, and an `on`
+method for lifecycle hooks, and may return a cleanup function.
 
 ```ts
 import type { AnalyticsExtension } from "@faststats/web";
@@ -138,18 +148,25 @@ export function diagnostics(): AnalyticsExtension {
 ```
 
 The context exposes `siteKey`, `baseUrl`, `debug`, `trackHash`,
-`isCookieless()`, `getUserId()`, and `on(hook, handler)`. `getUserId()`
+`isCookieless()`, `getUserId()`, `track(name, properties)`,
+`signal(kind, properties, at)`, and `on(hook, handler)`. `getUserId()`
 returns the identified user, including one identified on an earlier page load.
 
-| Hook             | Payload                   | When it fires                                      |
-| ---------------- | ------------------------- | -------------------------------------------------- |
-| `pageChange`     | `{ url }`                 | After a client-side navigation to a new page       |
-| `pageHide`       | `{ persisted, terminal }` | When the page is hidden or unloaded                |
-| `pageShow`       | `{ persisted }`           | When the page is shown, including from the bfcache |
-| `consentChange`  | `{ cookieless }`          | When consent changes while tracking stays enabled  |
-| `identityChange` | `{ userId }`              | When `identify` changes the user, or on `logout`   |
-| `error`          | `{ error }`               | When `reportError` is called                       |
+`track` also accepts names starting with `$`. `signal` sends a `$<kind>` event
+and passes it to every extension's `signal` hook, which is how session replay
+marks click signals on its timeline.
+
+| Hook             | Payload                    | When it fires                                      |
+| ---------------- | -------------------------- | -------------------------------------------------- |
+| `pageChange`     | `{ url }`                  | After a client-side navigation to a new page       |
+| `pageHide`       | `{ persisted, terminal }`  | When the page is hidden or unloaded                |
+| `pageShow`       | `{ persisted }`            | When the page is shown, including from the bfcache |
+| `consentChange`  | `{ cookieless }`           | When consent changes while tracking stays enabled  |
+| `identityChange` | `{ userId }`               | When `identify` changes the user, or on `logout`   |
+| `error`          | `{ error }`                | When `reportError` is called                       |
+| `signal`         | `{ kind, at, properties }` | When an extension calls `context.signal`           |
 
 Extensions start when tracking starts and stop when the client is destroyed or
-consent is denied. Cleanup receives `discard: true` when consent was revoked.
+tracking stops because of [consent](/web-analytics/consent). Cleanup receives
+`discard: true` when consent stopped tracking.
 Errors thrown from `setup` or a hook are caught and do not affect analytics.

@@ -6,7 +6,8 @@ icon: MousePointerClick
 
 The core SDK automatically sends `$pageview`, `$page_ping`, `$page_leave`, and
 `$outbound_link` events. Errors from the error tracker show up as `$exception`
-events. Use `track` for your own events.
+events, and [click signals](/web-analytics/click-signals) as `$rage_click`,
+`$dead_click`, and similar events. Use `track` for your own events.
 
 ## Automatic Tracking
 
@@ -65,7 +66,7 @@ highest `time_on_page` per visit instead of summing them.
 `scroll_depth` also only grows during a visit, so use its highest value too.
 
 A session ends after 30 minutes of inactivity or 24 hours. A new session, a
-`logout`, or a switch between anonymous and granted consent starts a new visit,
+`logout`, or a switch between cookieless and full tracking starts a new visit,
 even on the same route.
 
 ## Outbound Links
@@ -74,8 +75,8 @@ Outbound link tracking is built in and always on. Left and middle clicks on
 links to a different host, and on `mailto:` and `tel:` links, send an
 `$outbound_link` event with the destination in the `outbound_link` property.
 The query string and hash are removed, so a prefilled email subject or body is
-never sent. Clicks whose default action was prevented are skipped, and a double
-click is only counted once.
+never sent. Clicks whose default action was prevented, including by the page's
+own click handler, are skipped, and a double click is only counted once.
 
 ## Custom Events
 

@@ -67,13 +67,14 @@ turns on a few extra features.
 
 ```tsx title="app/layout.tsx"
 import { Analytics } from "@faststats/react";
+import { clickSignals } from "@faststats/react/clicks";
 import { errorTracking } from "@faststats/react/error";
 import { sessionReplay } from "@faststats/react/replay";
 import { webVitals } from "@faststats/react/web-vitals";
 
 <Analytics
 	siteKey={process.env.NEXT_PUBLIC_FASTSTATS_SITE_KEY!}
-	extensions={[errorTracking(), webVitals(), sessionReplay()]}
+	extensions={[errorTracking(), webVitals(), sessionReplay(), clickSignals()]}
 />;
 ```
 
@@ -113,6 +114,15 @@ return (
 		Sign up
 	</button>
 );
+```
+
+`Analytics` also starts the shared client of `@faststats/web`, so code outside
+components, such as a store or an API helper, can call its functions directly.
+
+```ts
+import { track } from "@faststats/web";
+
+track("export_finished", { format: "csv" });
 ```
 
 ## Identify Users and Update Traits
@@ -165,17 +175,15 @@ async function onTrialEnded() {
 
 ## Available Hooks
 
-| Hook             | Returns                                      |
-| ---------------- | -------------------------------------------- |
-| `useAnalytics`   | The active `WebAnalytics` instance or `null` |
-| `useTrack`       | A function that sends custom events          |
-| `useEvent`       | A memoized handler for one named event       |
-| `useIdentify`    | The `identify` function                      |
-| `useSetTraits`   | The `setTraits` function                     |
-| `useLogout`      | The `logout` function                        |
-| `useConsentMode` | The `setConsentMode` function                |
-| `useOptIn`       | A shortcut that grants consent               |
-| `useOptOut`      | A shortcut that denies consent               |
+| Hook           | Returns                                      |
+| -------------- | -------------------------------------------- |
+| `useAnalytics` | The active `WebAnalytics` instance or `null` |
+| `useTrack`     | A function that sends custom events          |
+| `useEvent`     | A memoized handler for one named event       |
+| `useIdentify`  | The `identify` function                      |
+| `useSetTraits` | The `setTraits` function                     |
+| `useLogout`    | The `logout` function                        |
+| `useConsent`   | `[consent, setConsent]` for a consent banner |
 
 Read more in [Events](/web-analytics/events),
 [Identify](/web-analytics/identify), and

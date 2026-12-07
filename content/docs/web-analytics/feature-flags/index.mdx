@@ -168,8 +168,8 @@ const flags = featureFlags({ userId: session.user.id });
 
 ### Consent and Cookieless Mode
 
-Flags are not loaded while [consent](/web-analytics/consent) is `"denied"`.
-Revoking consent clears loaded values and drops exposures that were not sent
+Flags are not loaded while [consent](/web-analytics/consent) keeps the client
+from tracking. Revoking consent clears loaded values and drops exposures that were not sent
 yet. A cookieless visitor has no lasting ID, so rollouts hold for the session
 only.
 

@@ -240,12 +240,12 @@ its request is still in flight.
 
 `identify` resolves to `true` when the request was sent, or skipped because the
 same identify was already sent in this session. It returns `false` if
-the client is not running, consent is denied, cookieless mode is active, or
+the client is not tracking, cookieless mode is active, or
 the external ID is empty.
 
 `setTraits` and `unsetTraits` resolve to `true` once the change is sent for the
 identified user. They resolve to `false` when the change was queued for the
-next `identify`, when the request fails, or when the client is not active, consent is denied, or
+next `identify`, when the request fails, or when the client is not tracking or
 cookieless mode is active.
 
 ## What Is Stored and Sent
@@ -262,7 +262,8 @@ profile.
 setting consent to `"denied"`.
 
 Read the stored ID with `getExternalId()` on the client instance. It returns an
-empty string before `identify`, in cookieless mode, and when consent is denied.
+empty string before `identify`, in cookieless mode, and when the client is not
+tracking.
 
 ```ts
 import { init } from "@faststats/web";
@@ -275,7 +276,7 @@ In React the instance comes from `useAnalytics()`; in Nuxt it is `$faststats`.
 
 ## Cookieless Mode
 
-In cookieless mode (`cookieless: true` or consent set to `"anonymous"`), the
+In [cookieless mode](/web-analytics/consent#cookieless-mode), the
 external ID is never stored or sent. `identify`, `setTraits`, and `unsetTraits`
 send nothing and resolve to `false`.
 
