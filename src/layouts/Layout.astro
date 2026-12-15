@@ -22,10 +22,21 @@ const { title, description, image } = Astro.props;
 		<meta property="og:title" content={title} />
 		{description && <meta property="og:description" content={description} />}
 		{image && <meta property="og:image" content={image} />}
-		<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+		<meta
+			name="twitter:card"
+			content={image ? "summary_large_image" : "summary"}
+		/>
 		{image && <meta name="twitter:image" content={image} />}
-		<link rel="icon" href="/icon-light.svg" media="(prefers-color-scheme: light)" />
-		<link rel="icon" href="/icon-dark.svg" media="(prefers-color-scheme: dark)" />
+		<link
+			rel="icon"
+			href="/icon-light.svg"
+			media="(prefers-color-scheme: light)"
+		/>
+		<link
+			rel="icon"
+			href="/icon-dark.svg"
+			media="(prefers-color-scheme: dark)"
+		/>
 		<Analytics />
 		<ClientRouter />
 	</head>

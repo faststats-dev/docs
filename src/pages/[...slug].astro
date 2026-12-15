@@ -46,7 +46,9 @@ const Content = mdx?.body;
 		full={api ? true : page.data.full}
 		markdownUrl={getPageMarkdownUrl(page)}
 	>
-		{api && <APIPage client:load {...provider} page={api.getOpenAPIPageProps()} />}
+		{api && (
+			<APIPage client:load {...provider} page={api.getOpenAPIPageProps()} />
+		)}
 		{Content && <Content {...provider} />}
 	</Docs>
 </Layout>

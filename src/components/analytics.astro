@@ -1,8 +1,8 @@
 <script>
 	import { init } from "@faststats/web";
 	import { errorTracking } from "@faststats/web/error";
-	import { webVitals } from "@faststats/web/web-vitals";
 	import { sessionReplay } from "@faststats/web/replay";
+	import { webVitals } from "@faststats/web/web-vitals";
 	const siteKey = import.meta.env.PUBLIC_FASTSTATS_SITE_KEY;
 	if (siteKey) {
 		init({
