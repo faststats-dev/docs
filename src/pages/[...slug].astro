@@ -32,6 +32,7 @@ const Content = mdx?.body;
 ---
 
 <Layout
+	markdownUrl={getPageMarkdownUrl(page)}
 	title={title}
 	description={page.data.description}
 	image={getPageImageUrl(page)}

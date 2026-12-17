@@ -5,6 +5,7 @@ import { lucideIconsPlugin } from "fumadocs-core/source/plugins/lucide-icons";
 import { openapiSource, type OpenAPIPageData } from "fumadocs-openapi/server";
 import { apiMarkdown } from "@/lib/api-markdown";
 import { openapi } from "@/lib/openapi";
+import { guideMarkdown, guideUrl } from "./guide-markdown";
 
 const openapiDocs = await openapiSource(openapi, {
 	baseDir: "api",
@@ -68,12 +69,13 @@ export function getPageImageUrl(page: DocsPage): string {
 }
 
 /** The page content for LLMs: the MDX source, or a self-contained OpenAPI operation. */
-function getPageText(page: DocsPage): Promise<string> | string {
+async function getPageText(page: DocsPage): Promise<string> {
 	if (isOpenAPIPage(page)) return apiMarkdown(page.data);
-	return page.data.getText("raw");
+	return guideMarkdown(await page.data.getText("raw"));
 }
 
 export const docsLlms = llms(source, {
+	renderUrl: (node) => guideUrl(node.url),
 	renderPage: async (page) =>
-		`# ${getPageTitle(page)} (${page.url})\n\n${await getPageText(page)}`,
+		`# ${getPageTitle(page)} (${guideUrl(page.url)})\n\n${await getPageText(page)}`,
 });
