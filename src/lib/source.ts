@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import { llms, loader, type InferPageType } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/plugins/lucide-icons";
 import { openapiSource, type OpenAPIPageData } from "fumadocs-openapi/server";
+import { apiMarkdown } from "@/lib/api-markdown";
 import { openapi } from "@/lib/openapi";
 
 const openapiDocs = await openapiSource(openapi, {
@@ -66,9 +67,9 @@ export function getPageImageUrl(page: DocsPage): string {
 	return `/og/docs/${[...page.slugs, "image.webp"].join("/")}`;
 }
 
-/** The page content for LLMs: the MDX source, or the description of API pages. */
+/** The page content for LLMs: the MDX source, or a self-contained OpenAPI operation. */
 function getPageText(page: DocsPage): Promise<string> | string {
-	if (isOpenAPIPage(page)) return page.data.description ?? "";
+	if (isOpenAPIPage(page)) return apiMarkdown(page.data);
 	return page.data.getText("raw");
 }
 

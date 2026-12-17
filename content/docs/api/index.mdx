@@ -17,3 +17,25 @@ Create an API key in your user or organization settings.
 </Callout>
 
 The OpenAPI spec is available at [api.faststats.dev/openapi.json](https://api.faststats.dev/openapi.json).
+
+## Authenticate a request
+
+Send the API key in the `x-api-key` header. Keep it on your server and out of
+browser code, URLs, and source control. The API also accepts an
+`Authorization: Bearer <key>` header.
+
+For example, to list a project's feature flags, set `FASTSTATS_API_KEY` in your
+shell and replace `your-project-slug` with a project you can access.
+
+```sh
+curl --fail-with-body \
+  --header "x-api-key: ${FASTSTATS_API_KEY:?Set FASTSTATS_API_KEY first}" \
+  https://api.faststats.dev/v0/projects/your-project-slug/feature-flags
+```
+
+A successful request returns a JSON array. For a 401, check the key and
+header. For a 403, check the key's [permissions](/platform/organizations/roles)
+and project access. For a 404, verify the project ID or slug.
+
+See [List Feature Flags](/api/featureflags/FeatureFlags.listFeatureFlags) for
+the response schema.
