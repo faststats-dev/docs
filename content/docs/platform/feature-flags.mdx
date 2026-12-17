@@ -1,0 +1,40 @@
+---
+title: Roll out features with flags
+description: Choose a flag type, target a test audience, and verify fallback behavior in Java and web apps.
+icon: Flag
+---
+
+<Callout type="warning">
+	Feature flags are in private preview. Contact FastStats staff for access.
+</Callout>
+
+A feature flag lets you change which code path runs without releasing a new
+build. For example, you can show a new menu to testers while everyone else
+keeps the existing menu.
+
+## Plan a rollout
+
+1. In your project's feature flags, choose a stable key such as `beta_ui`.
+   Use a boolean for an on/off switch or a variation for multiple options.
+2. Choose the value for users who match no targeting rule. For this example,
+   keep the existing menu by returning `false`.
+3. Target a test audience. If a rule matches an attribute like `world`,
+   send that attribute with the same spelling and value from the SDK.
+4. Read `beta_ui` with a local default of `false`. This default lets the app
+   show the existing menu before it has a value from FastStats.
+
+## Choose an integration
+
+- [Java SDK](/java/feature-flags) — configure the service, define a flag, and refresh cached values.
+- [Browser SDK](/web-analytics/feature-flags) — read values in JavaScript or React and handle identity changes.
+- [OpenFeature](/web-analytics/feature-flags/openfeature) — use a provider in the browser or on the server.
+
+## Verify before expanding access
+
+Test with a matching user and a nonmatching user after flags load. Only the
+matching user should see the new menu. Then test a cold start without network
+access to check the local default. If both users keep seeing the old menu,
+check the project, flag key, and targeting attributes before changing the rule.
+
+A browser flag can hide a control. Enforce permissions on the server for the
+action behind that control.
