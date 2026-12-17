@@ -1,23 +1,28 @@
 ---
-title: Investigate errors in FastStats
-description: How to track errors in your application
+title: Enable error tracking in FastStats
+description: Turn on error collection, connect the right SDK, and verify that an error reaches your project.
 icon: Bug
 ---
 
-FastStats allows you to track errors in your application.  
-For this, you have to enable <b>Error Tracking</b> in your project settings under
+Open your project and enable **Error Tracking** under **Settings → Features**.
+FastStats ignores reports while this setting is off.
 
-<b>Features</b>.
+## Connect your application
 
-## Data Retention
+- **Minecraft plugins and mods** — [configure the Java error tracker](/java/error-tracking) and call `context.ready()` when your plugin starts.
+- **Web applications** — [install the browser error tracking extension](/web-analytics/error-tracking). For minified builds, [upload source maps](/web-analytics/sourcemaps) to see the original file names and line numbers.
+- **Custom integrations** — [send an error report directly](/platform/custom-sdks/error) using the ingestion endpoint.
 
-Error tracking data is retained for <b>30 days</b>.  
-After this period, all stored error events are automatically deleted and can no
-longer be accessed.
+## Verify collection
 
-## Implementation
+Send a test error from a development build with a distinctive message such as
+`FastStats test report`. Open error tracking in the same project and look for
+that message. Check that the stack trace points to the expected source file.
 
-- For <b>Plugin / Mod</b> projects, follow the
-  [Java SDK documentation](/java/configuration#error-tracking)
-- For <b>Web Analytics</b> projects, follow the
-  [Web SDK documentation](/web-analytics)
+If the report is missing, verify that the SDK uses the intended project's
+token or site key, that collection is enabled there, and that the tracker
+started before the error occurred.
+
+## Data retention
+
+FastStats deletes error events after **30 days**. Deleted events are no longer available.
