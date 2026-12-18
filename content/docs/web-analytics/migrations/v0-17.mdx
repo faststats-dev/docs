@@ -4,12 +4,17 @@ description: Upgrade the FastStats Web SDK from 0.16.x to 0.17.0
 ---
 
 This guide covers the breaking changes in `@faststats/web`, `@faststats/react`,
-and `@faststats/nuxt` between `0.16.x` and `0.17.0`. Update all FastStats
-packages together.
+`@faststats/nuxt`, `@faststats/nitro`, and `@faststats/sourcemap-uploader-plugin`
+between `0.16.x` and `0.17.0`. Update all FastStats packages together, and the
+sourcemap plugin to 0.6.0 or later.
 
 ```npm
 npm install @faststats/web@0.17 @faststats/react@0.17
+npm install --save-dev @faststats/sourcemap-uploader-plugin@0.6
 ```
+
+Install only the packages you use: `@faststats/nuxt@0.17` instead of
+`@faststats/react` in Nuxt, and `@faststats/nitro@0.17` for server errors.
 
 ## Consent
 
@@ -61,6 +66,50 @@ they decline, keep the default `cookieless: "never"`, which sends nothing until
 they accept. See [Consent and Cookieless](/web-analytics/consent) for every
 combination.
 
+## Reporting Errors
+
+`reportError()` is replaced by `captureException()`, both as a standalone
+function and on the client. It accepts any thrown value, not just `Error`
+objects, and takes options that say where the error came from.
+
+| 0.16                        | 0.17                                 |
+| --------------------------- | ------------------------------------ |
+| `reportError(error)`        | `captureException(error)`            |
+| `client.reportError(error)` | `client.captureException(error)`     |
+| `$faststats.reportError()`  | `$faststats?.captureException()`     |
+| `error` hook: `{ error }`   | `{ error, mechanism, handled, ... }` |
+
+```ts
+import { captureException } from "@faststats/web";
+
+try {
+	await checkout();
+} catch (error) {
+	captureException(error, { context: { step: "payment" } });
+}
+```
+
+In React, import `captureException` from `@faststats/react`. Without the
+`errorTracking()` extension, `captureException` now logs a warning once instead
+of dropping the error silently. See
+[Report Errors by Hand](/web-analytics/error-tracking#report-errors-by-hand).
+
+## Source Map Build ID
+
+The build ID now lives at `globalThis.__FASTSTATS_BUILD__` instead of
+`__SOURCEMAPS_BUILD__`, and the sourcemap plugin's `globalKey` option is
+removed. `@faststats/web` 0.17 no longer reads the old name, so errors from a
+bundle built with an older plugin do not match their source maps. Upgrade
+`@faststats/sourcemap-uploader-plugin` to 0.6.0 or later and remove
+`globalKey` from its options.
+
+## Collector Paths
+
+Events are now batched and sent to `/v1/events`, and session replays to
+`/v1/replays` instead of `/v1/replay`. Error reports still go to `/v1/web`. If
+you proxy the collector through your own `baseUrl`, forward the new paths. See
+[Delivery](/web-analytics/events#delivery).
+
 ## Extension Entry Points
 
 The feature entry points now export only their extension function and its
@@ -97,6 +146,34 @@ faststats: {
 }
 ```
 
+## Nuxt
+
+`useNuxtApp().$faststats` is now typed `WebAnalytics | undefined`, because it
+is `undefined` on the server and without a site key. Call it with `?.`:
+
+```ts
+const { $faststats } = useNuxtApp();
+
+$faststats?.track("purchase", { plan: "pro" });
+```
+
+## Nitro Server Errors
+
+The Nitro plugin no longer accepts `sessionId`, `pluginId`, `flushIntervalMs`,
+`maxBatchHashes`, `circuitBreakerFailures`, or `circuitBreakerPauseMs`, and no
+longer reads `FASTSTATS_SESSION_ID` or the other `FASTSTATS_ERROR_*` tuning
+variables. `FASTSTATS_ERROR_ENDPOINT` still works. Remove those options; errors
+are now sent every 5 seconds, or right away once 50 distinct errors are waiting.
+
+```ts title="server/plugins/faststats.ts"
+import { createFaststatsNitroPluginV2 } from "@faststats/nitro/v2";
+
+export default createFaststatsNitroPluginV2({
+	token: process.env.FASTSTATS_TOKEN,
+	getContext: ({ path }) => ({ route: path }),
+});
+```
+
 ## Session Replay Options
 
 `sessionReplay()` no longer accepts its internal tuning options. Remove
@@ -108,7 +185,15 @@ options are unchanged.
 ## New in 0.17
 
 - [Click Signals](/web-analytics/click-signals) report rage, dead, slow, error,
-  and disabled clicks.
+  and disabled clicks, and where in the element each click landed.
+- [CSP Violations](/web-analytics/csp-violations) report what your Content
+  Security Policy blocks.
+- React's [`ErrorBoundary` and `reactErrorHandlers()`](/web-analytics/error-tracking#react-error-boundaries)
+  report render errors with their component stack.
+- Errors record how they were caught as `mechanism`, include up to three levels
+  of `cause`, and are held when captured before `init()`.
+- Events are batched, retried, and kept for the tab's next page when a page
+  closes before they are delivered. `flush()` sends them right away.
 - `<Analytics>` and the Nuxt module start the shared client, so functions like
   `track()` from `@faststats/web` work outside components.
 - [Custom extensions](/web-analytics/configuration#custom-extensions) can send

@@ -132,6 +132,10 @@ await build({
 The package also exports `rolldown`, `farm`, `bun` and `unloader` adapters. Use
 the adapter that matches your bundler and keep sourcemap output enabled.
 
+When the output directory is the project itself, for example esbuild with
+`outfile: "out.js"`, maps inside `node_modules` and dot directories are skipped:
+they are neither uploaded nor deleted.
+
 ## Recommended production setup
 
 Run the upload as part of the same CI job that builds and deploys your frontend.
@@ -177,8 +181,14 @@ sourcemapsPlugin({
 Every upload has a `buildId`. The browser error reporter sends the same build ID
 with each error, which is how FastStats finds the right sourcemap.
 
+The plugin writes the build ID to `globalThis.__FASTSTATS_BUILD__` in your
+bundle, and `@faststats/web` reads it from there. Version 0.17.0 of the web SDK
+needs plugin version 0.6.0 or later, which uses this name; upgrade both
+together.
+
 By default the plugin uses the current git commit hash. If git is not available,
-it creates a random ID for that build. You can also set the ID yourself.
+it creates a random ID for that build without printing git's error. You can also
+set the ID yourself.
 
 ```ts
 sourcemapsPlugin({
@@ -211,9 +221,6 @@ receives the bundler name.
 
 `maxUploadBodyBytes` controls the largest upload request body. The default is 50
 MB. Larger sourcemap sets are split into multiple upload requests.
-
-`globalKey` changes the runtime global used for build metadata. The default is
-`__SOURCEMAPS_BUILD__`.
 
 `onUploadSuccess` and `onUploadError` let you run custom code after an upload
 succeeds or fails.

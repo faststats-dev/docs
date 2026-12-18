@@ -28,15 +28,18 @@ export default defineNuxtConfig({
 			webVitals: true,
 			sessionReplay: true,
 			clickSignals: true,
+			cspViolations: true,
 		},
 	},
 });
 ```
 
 The module accepts every core option from the SDK. Extensions are enabled
-through the `extensions` object and are only loaded when you turn them on. With
-`errorTracking` enabled, the module also hooks into the Vue error handler so
-component errors are reported. See
+through the `extensions` object and are only downloaded when you turn them on.
+The client plugin runs in parallel with your other plugins while they load.
+With `errorTracking` enabled, the module also hooks into the Vue error handler
+so component errors are reported with the `vue.error_handler` mechanism; a
+handler you set yourself still runs. See
 [Configuration](/web-analytics/configuration) for the full list.
 
 ## Use Environment Variables
@@ -54,14 +57,16 @@ client plugin does not start.
 
 ## Track Custom Events
 
-Use the `WebAnalytics` instance injected into the Nuxt app.
+Use the `WebAnalytics` instance injected into the Nuxt app. `$faststats` is
+typed `WebAnalytics | undefined`: it is `undefined` on the server and when no
+site key is set, so call it with `?.`.
 
 ```vue title="pages/pricing.vue"
 <script setup lang="ts">
 const { $faststats } = useNuxtApp();
 
 function buy() {
-	$faststats.track("purchase", { plan: "pro", price: 29 });
+	$faststats?.track("purchase", { plan: "pro", price: 29 });
 }
 </script>
 

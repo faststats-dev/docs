@@ -58,24 +58,111 @@ seconds and when the page is hidden. `errorTracking()` takes no options.
 
 ## Report Errors by Hand
 
-When you catch an error yourself, send it through the running client. An
-error-tracking extension must be active to receive the report.
+When you catch an error yourself, send it with `captureException`. It accepts
+any thrown value, not just `Error` objects; other values are sent without a
+stack.
 
 ```ts
-import { reportError } from "@faststats/web";
+import { captureException } from "@faststats/web";
 
 try {
-	doRiskyThing();
+	await checkout();
 } catch (error) {
-	reportError(error as Error);
+	captureException(error, { context: { step: "payment" } });
 }
 ```
 
-In React, get the client with `useAnalytics()` and call
-`analytics?.reportError(error)`. In Nuxt, call `$faststats.reportError(error)`.
+In React, import `captureException` from `@faststats/react`. In Nuxt, call
+`$faststats?.captureException(error)` or import it from `@faststats/web`.
+
+| Option           | Type                      | Default    | Description                                      |
+| ---------------- | ------------------------- | ---------- | ------------------------------------------------ |
+| `mechanism`      | `string`                  | `"manual"` | How the error was caught, such as `"api.client"` |
+| `handled`        | `boolean`                 | `true`     | Whether your code recovered from the error       |
+| `componentStack` | `string`                  | none       | The component stack, for UI framework errors     |
+| `context`        | `Record<string, unknown>` | none       | Extra data stored with the error                 |
+
+The error-tracking extension must be active to send the report. Without it,
+`captureException` logs a warning once and sends nothing. Errors captured
+before `init()`, such as errors thrown during hydration, are held (up to 20)
+and sent once error tracking starts. An error object is reported only once,
+even when it is caught more than once, for example by a React handler and then
+by the window.
+
+### What Is Sent
+
+Each error records how it was caught as `mechanism`:
+
+| Mechanism              | Source                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| `onerror`              | An uncaught error                                          |
+| `onunhandledrejection` | An unhandled promise rejection                             |
+| `manual`               | `captureException` without a `mechanism`                   |
+| `react.error_boundary` | The React [`ErrorBoundary`](#react-error-boundaries)       |
+| `react.caught`         | A React 19 root's `onCaughtError`                          |
+| `react.uncaught`       | A React 19 root's `onUncaughtError`                        |
+| `react.recoverable`    | A React 19 root's `onRecoverableError`                     |
+| `react.hydration`      | A hydration mismatch reported through `onRecoverableError` |
+| `vue.error_handler`    | Vue's `errorHandler` in Nuxt, with Vue's `info` in context |
+
+Errors also include the component stack when one is given, and up to three
+levels of `cause`.
+
+## React Error Boundaries
+
+`@faststats/react/error` reports errors React catches while rendering, with
+their component stack. It needs the `errorTracking()` extension.
+
+Wrap a part of your app in `ErrorBoundary` to report what its children throw
+and render `fallback` instead:
+
+```tsx
+import { ErrorBoundary } from "@faststats/react/error";
+
+<ErrorBoundary
+	context={{ section: "checkout" }}
+	resetKeys={[cartId]}
+	fallback={({ reset }) => (
+		<button type="button" onClick={reset}>
+			Try again
+		</button>
+	)}
+>
+	<Checkout />
+</ErrorBoundary>;
+```
+
+| Prop        | Description                                                         |
+| ----------- | ------------------------------------------------------------------- |
+| `fallback`  | A node, or a function of `{ error, reset }`, rendered after a throw |
+| `context`   | Data stored with the error                                          |
+| `resetKeys` | Renders the children again when one of these values changes         |
+| `onError`   | Called with the error and React's error info after it is reported   |
+
+On React 19, also pass `reactErrorHandlers()` to your root so errors outside a
+boundary, and recoverable errors such as hydration mismatches, are reported:
+
+```tsx title="main.tsx"
+import { reactErrorHandlers } from "@faststats/react/error";
+import { createRoot } from "react-dom/client";
+
+createRoot(document.getElementById("root")!, reactErrorHandlers()).render(
+	<App />,
+);
+```
+
+It works the same with `hydrateRoot`. Handlers you pass, such as
+`reactErrorHandlers({ onUncaughtError })`, run after the report in place of
+React's defaults. Errors caught by a FastStats `ErrorBoundary` are reported once,
+by the boundary.
+
+## Nuxt Component Errors
 
 In Nuxt, enabling `extensions.errorTracking` also hooks the module into the Vue
-error handler, so component errors are reported without extra code.
+error handler, so component errors are reported without extra code. They use
+the `vue.error_handler` mechanism and include Vue's `info` in their context. A
+handler you set yourself still runs. Errors thrown while extensions are still
+loading are held and sent once error tracking starts.
 
 ## Server Errors with Nitro
 
@@ -126,7 +213,6 @@ project token, not the browser site key, so keep it on the server only.
 | `FASTSTATS_TOKEN`          | required                                 | Project token used to authorize reports  |
 | `FASTSTATS_ERROR_ENDPOINT` | `https://metrics.faststats.dev/v1/error` | Where server errors are sent             |
 | `FASTSTATS_BUILD_ID`       | none                                     | Tags errors with a build for source maps |
-| `FASTSTATS_SESSION_ID`     | none                                     | Session ID attached to every report      |
 | `FASTSTATS_DEBUG`          | `0`                                      | Set to `1` to log reporter activity      |
 
 ```bash title=".env"
@@ -153,19 +239,19 @@ export default createFaststatsNitroPluginV2({
 `getContext` receives the `error`, the request `path`, and Nitro's error `tags`.
 Use `createFaststatsNitroPluginV3` from `@faststats/nitro/v3` on Nitro v3.
 
-| Option                   | Default | Description                                      |
-| ------------------------ | ------- | ------------------------------------------------ |
-| `token`                  | env     | Project token                                    |
-| `errorEndpoint`          | env     | Where server errors are sent                     |
-| `buildId`                | env     | Build ID for source maps                         |
-| `sessionId`              | env     | Session ID attached to every report              |
-| `debug`                  | `false` | Logs reporter activity                           |
-| `flushIntervalMs`        | `5000`  | Milliseconds between batch uploads               |
-| `maxBatchHashes`         | `50`    | Distinct errors held before an early flush       |
-| `circuitBreakerFailures` | `5`     | Consecutive failed sends before reporting pauses |
-| `circuitBreakerPauseMs`  | `60000` | How long reporting pauses once the breaker opens |
-| `getContext`             | none    | Returns extra context attached to each error     |
+| Option          | Default | Description                                  |
+| --------------- | ------- | -------------------------------------------- |
+| `token`         | env     | Project token                                |
+| `errorEndpoint` | env     | Where server errors are sent                 |
+| `buildId`       | env     | Build ID for source maps                     |
+| `debug`         | `false` | Logs reporter activity                       |
+| `getContext`    | none    | Returns extra context attached to each error |
 
-The reporter batches errors, retries failed sends and opens a short circuit
-breaker after repeated failures so a broken endpoint never slows your server
-down.
+Options you pass win over the environment variables.
+
+The reporter sends errors every 5 seconds, or right away once 50 distinct
+errors are waiting, and sends what is waiting when the server closes. After 5
+failed sends in a row it pauses for a minute, and while the collector is
+unreachable it keeps at most 500 distinct errors, so a broken endpoint never
+slows your server down. Reporting never crashes the server, even for an error
+whose `cause` points back at itself.

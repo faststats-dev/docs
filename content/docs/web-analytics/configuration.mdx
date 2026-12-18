@@ -29,8 +29,8 @@ to the core and all built-in extensions.
 
 ## Extensions
 
-Error tracking, Web Vitals, session replay, and click signals are separate,
-tree-shakeable imports. Outbound link tracking is part of the core and needs no setup. With React or JavaScript, create each extension and add
+Error tracking, Web Vitals, session replay, click signals, and CSP violation
+reporting are separate, tree-shakeable imports. Outbound link tracking is part of the core and needs no setup. With React or JavaScript, create each extension and add
 it to the `extensions` array.
 
 <Tabs items={["React", "JavaScript"]}>
@@ -39,6 +39,7 @@ it to the `extensions` array.
 ```tsx
 import { Analytics } from "@faststats/react";
 import { clickSignals } from "@faststats/react/clicks";
+import { cspViolations } from "@faststats/react/csp";
 import { errorTracking } from "@faststats/react/error";
 import { sessionReplay } from "@faststats/react/replay";
 import { webVitals } from "@faststats/react/web-vitals";
@@ -50,6 +51,7 @@ import { webVitals } from "@faststats/react/web-vitals";
 		webVitals(),
 		sessionReplay({ recordConsole: true }),
 		clickSignals(),
+		cspViolations(),
 	]}
 />;
 ```
@@ -60,6 +62,7 @@ import { webVitals } from "@faststats/react/web-vitals";
 ```ts
 import { init } from "@faststats/web";
 import { clickSignals } from "@faststats/web/clicks";
+import { cspViolations } from "@faststats/web/csp";
 import { errorTracking } from "@faststats/web/error";
 import { sessionReplay } from "@faststats/web/replay";
 import { webVitals } from "@faststats/web/web-vitals";
@@ -71,6 +74,7 @@ init({
 		webVitals(),
 		sessionReplay({ recordConsole: true }),
 		clickSignals(),
+		cspViolations(),
 	],
 });
 ```
@@ -92,15 +96,18 @@ export default defineNuxtConfig({
 			webVitals: true,
 			sessionReplay: { recordConsole: true },
 			clickSignals: true,
+			cspViolations: true,
 		},
 	},
 });
 ```
 
 Use `true` for default extension settings. `sessionReplay` and `clickSignals`
-also accept an options object; `errorTracking` and `webVitals` have no options.
+also accept an options object; `errorTracking`, `webVitals`, and
+`cspViolations` have no options.
 See [Session Replay](/web-analytics/session-replay) and
-[Click Signals](/web-analytics/click-signals) for their options.
+[Click Signals](/web-analytics/click-signals) for their options, and
+[CSP Violations](/web-analytics/csp-violations) for what it reports.
 
 ## Lifecycle
 
@@ -117,6 +124,10 @@ analytics.start();
 // Later, remove listeners and stop extensions.
 analytics.destroy();
 ```
+
+Events are batched and sent a second after the first one, or right away once
+50 are waiting. Call `flush()` (or `analytics.flush()`) to send waiting events
+now, for example before a redirect. See [Events](/web-analytics/events#delivery).
 
 React and Nuxt own this lifecycle. Their client is the shared client, so the
 functions exported by `@faststats/web` and `@faststats/web/identity`, such as
@@ -154,17 +165,19 @@ returns the identified user, including one identified on an earlier page load.
 
 `track` also accepts names starting with `$`. `signal` sends a `$<kind>` event
 and passes it to every extension's `signal` hook, which is how session replay
-marks click signals on its timeline.
+marks click signals on its timeline. `at` is when the signal happened, and the
+event carries `reported_after`, the milliseconds between then and when it was
+sent.
 
-| Hook             | Payload                    | When it fires                                      |
-| ---------------- | -------------------------- | -------------------------------------------------- |
-| `pageChange`     | `{ url }`                  | After a client-side navigation to a new page       |
-| `pageHide`       | `{ persisted, terminal }`  | When the page is hidden or unloaded                |
-| `pageShow`       | `{ persisted }`            | When the page is shown, including from the bfcache |
-| `consentChange`  | `{ cookieless }`           | When consent changes while tracking stays enabled  |
-| `identityChange` | `{ userId }`               | When `identify` changes the user, or on `logout`   |
-| `error`          | `{ error }`                | When `reportError` is called                       |
-| `signal`         | `{ kind, at, properties }` | When an extension calls `context.signal`           |
+| Hook             | Payload                                                  | When it fires                                                               |
+| ---------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `pageChange`     | `{ url }`                                                | After a client-side navigation to a new page                                |
+| `pageHide`       | `{ persisted, terminal }`                                | When the page is hidden or unloaded                                         |
+| `pageShow`       | `{ persisted }`                                          | When the page is shown, including from the bfcache                          |
+| `consentChange`  | `{ cookieless }`                                         | When consent changes whether identifiers are stored, while tracking goes on |
+| `identityChange` | `{ userId }`                                             | When `identify` changes the user, or on `logout`                            |
+| `error`          | `{ error, mechanism, handled, componentStack, context }` | When `captureException` is called                                           |
+| `signal`         | `{ kind, at, properties }`                               | When an extension calls `context.signal`                                    |
 
 Extensions start when tracking starts and stop when the client is destroyed or
 tracking stops because of [consent](/web-analytics/consent). Cleanup receives

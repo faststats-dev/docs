@@ -20,6 +20,7 @@
 		"web-vitals",
 		"session-replay",
 		"click-signals",
+		"csp-violations",
 		"---Feature Flags---",
 		"...feature-flags"
 	]

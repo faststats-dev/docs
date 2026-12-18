@@ -79,7 +79,9 @@ import { webVitals } from "@faststats/react/web-vitals";
 ```
 
 Options are read when the component mounts. Only changes to the `consent` prop
-are applied to the running client afterwards. See
+are applied to the running client afterwards. When several `Analytics`
+components are mounted, they share one client, which stops when the last of
+them unmounts. See
 [Configuration](/web-analytics/configuration) for the full list.
 
 ## Track Custom Events
@@ -188,6 +190,32 @@ async function onTrialEnded() {
 Read more in [Events](/web-analytics/events),
 [Identify](/web-analytics/identify), and
 [Consent and Cookieless](/web-analytics/consent).
+
+## Report React Errors
+
+With `errorTracking()` enabled, `@faststats/react/error` also exports
+`ErrorBoundary`, which reports what its children throw with their component
+stack, and `reactErrorHandlers()` for React 19's `createRoot` and
+`hydrateRoot`. For errors your app handles itself, import `captureException`
+from `@faststats/react`.
+
+```tsx
+import { captureException } from "@faststats/react";
+import { ErrorBoundary } from "@faststats/react/error";
+
+<ErrorBoundary fallback={<p>Something went wrong.</p>}>
+	<Checkout />
+</ErrorBoundary>;
+
+try {
+	await saveCart();
+} catch (error) {
+	captureException(error, { context: { step: "cart" } });
+}
+```
+
+See [React Error Boundaries](/web-analytics/error-tracking#react-error-boundaries)
+for every option.
 
 ## Server Side Routes
 
