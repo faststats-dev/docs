@@ -19,13 +19,13 @@
 		"@faststats/web": "0.16.0",
 		"@fontsource-variable/geist": "^5.3.1",
 		"@fontsource-variable/geist-mono": "^5.3.1",
-		"@fumadocs/astro": "0.4.1",
-		"astro": "^7.5.1",
+		"@fumadocs/astro": "0.5.0",
+		"astro": "^7.5.2",
 		"cn": "0.5.2",
-		"fumadocs-core": "16.20.4",
-		"fumadocs-openapi": "12.6.14",
-		"fumadocs-ui": "16.20.4",
-		"lucide-react": "1.89.0",
+		"fumadocs-core": "17.0.1",
+		"fumadocs-openapi": "13.0.0",
+		"fumadocs-ui": "17.0.1",
+		"lucide-react": "1.94.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"satteri": "0.11.7",
@@ -42,7 +42,7 @@
 		"oxlint": "1.98.0",
 		"tailwindcss": "^4.3.5",
 		"typescript": "6.0.3",
-		"wrangler": "^4.173.1"
+		"wrangler": "^4.176.0"
 	},
 	"packageManager": "bun@1.4.4"
 }
