@@ -1,0 +1,79 @@
+---
+title: CSP Violations
+description: Report what your Content Security Policy blocks
+icon: ShieldAlert
+---
+
+The CSP violations extension sends a `$csp_violation` event whenever the page's
+Content Security Policy blocks a resource or inline code, or would block it
+under a report-only policy. Use it to see what a new policy would break before
+you enforce it.
+
+## Enable CSP Violations
+
+Add the CSP violations extension. It needs version 0.17.0 or later.
+
+<Tabs items={["React", "Nuxt", "JavaScript"]}>
+	<Tab value="React">
+
+```tsx
+import { cspViolations } from "@faststats/react/csp";
+
+<Analytics siteKey="your_site_key" extensions={[cspViolations()]} />;
+```
+
+    </Tab>
+    <Tab value="Nuxt">
+
+```ts title="nuxt.config.ts"
+faststats: {
+	siteKey: "your_site_key",
+	extensions: { cspViolations: true },
+}
+```
+
+    </Tab>
+    <Tab value="JavaScript">
+
+```ts
+import { init } from "@faststats/web";
+import { cspViolations } from "@faststats/web/csp";
+
+init({
+	siteKey: "your_site_key",
+	extensions: [cspViolations()],
+});
+```
+
+    </Tab>
+
+</Tabs>
+
+`cspViolations()` takes no options.
+
+## Try a Policy Before Enforcing It
+
+Send a new policy as `Content-Security-Policy-Report-Only` first. The browser
+keeps loading everything, and each violation arrives with
+`disposition: "report"`. Once the events show only what you expect, send the
+same policy as `Content-Security-Policy`.
+
+```txt
+Content-Security-Policy-Report-Only: script-src 'self' 'report-sample'
+```
+
+## Event Properties
+
+| Property      | Description                                                                         |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `directive`   | The directive that was broken, such as `script-src-elem`                            |
+| `blocked`     | The blocked origin without its path or query, or a keyword such as `inline`, `eval` |
+| `disposition` | `enforce` when it was blocked, `report` under a report-only policy                  |
+| `source_file` | The script or stylesheet that caused it, without its query                          |
+| `line`        | The line in `source_file`                                                           |
+| `column`      | The column in `source_file`                                                         |
+| `sample`      | The start of the inline code, when the policy has `'report-sample'`                 |
+
+Each directive and blocked origin is reported once per page, and at most 20
+violations per page. Violations caused by browser extensions are left out.
+Violations that happen before the SDK loads are not seen.

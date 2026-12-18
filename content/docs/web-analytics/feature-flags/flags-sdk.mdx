@@ -117,3 +117,7 @@ export const fastStatsAdapter = createFastStatsAdapter({
 | `fetch`     |                            | global `fetch`                | A `fetch` implementation to use instead    |
 
 `FASTSTATS_TOKEN` is also accepted when `FASTSTATS_FLAGS_TOKEN` is not set.
+
+In runtimes without a `process` global, such as Cloudflare Workers without
+Node.js compatibility, environment variables cannot be read, so pass `token`
+to `createFastStatsAdapter`.
