@@ -14,7 +14,7 @@
 		"typecheck": "astro check && tsc --noEmit"
 	},
 	"dependencies": {
-		"@astrojs/react": "7.1.10",
+		"@astrojs/react": "7.1.11",
 		"@base-ui/react": "1.9.0",
 		"@faststats/web": "0.16.0",
 		"@fontsource-variable/geist": "^5.3.1",
