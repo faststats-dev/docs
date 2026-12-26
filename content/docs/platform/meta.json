@@ -10,6 +10,7 @@
 		"error-tracking",
 		"funnels",
 		"retention",
+		"session-replays",
 		"notebooks",
 		"---Organizations---",
 		"...organizations",
