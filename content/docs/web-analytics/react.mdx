@@ -79,7 +79,8 @@ import { webVitals } from "@faststats/react/web-vitals";
 ```
 
 Options are read when the component mounts. Only changes to the `consent` prop
-are applied to the running client afterwards. When several `Analytics`
+are applied to the running client afterwards. An answer given with `setConsent`
+before it mounts is used over the prop. When several `Analytics`
 components are mounted, they share one client, which stops when the last of
 them unmounts. See
 [Configuration](/web-analytics/configuration) for the full list.
@@ -118,11 +119,13 @@ return (
 );
 ```
 
-`Analytics` also starts the shared client of `@faststats/web`, so code outside
-components, such as a store or an API helper, can call its functions directly.
+Code outside components, such as a store or an API helper, can call the same
+functions directly. `@faststats/react` exports `track`, `identify`, `setTraits`,
+`setTraitsOnce`, `unsetTraits`, `reset`, `setConsent`, `setPageProperties`,
+`captureException`, and `flush`, so you do not need to install `@faststats/web`.
 
 ```ts
-import { track } from "@faststats/web";
+import { track } from "@faststats/react";
 
 track("export_finished", { format: "csv" });
 ```
@@ -154,38 +157,33 @@ export function UpgradeButton() {
 }
 ```
 
-Pass `{ mode: "setOnce" }` to only set traits the user does not have yet, such
-as where they first came from. Called before `useIdentify`, traits are kept in
-memory for the current page and sent right after the next identify on that
-page.
-`useSetTraits` needs `@faststats/react` 0.14.0 or later. See
-[Identify](/web-analytics/identify) for details.
+Use `useSetTraitsOnce` to only set traits the user does not have yet, such as
+where they first came from. Called before the user is identified, traits are
+kept in memory for the current page and sent right after the next identify on
+that page. See [Identify](/web-analytics/identify) for details.
 
-There is no hook for removing traits. Use `unsetTraits` with the client from
-`useAnalytics()`:
+There is no hook for removing traits. Call `unsetTraits` directly:
 
 ```tsx
-import { useAnalytics } from "@faststats/react";
-import { unsetTraits } from "@faststats/web/identity";
-
-const analytics = useAnalytics();
+import { unsetTraits } from "@faststats/react";
 
 async function onTrialEnded() {
-	if (analytics) await unsetTraits(analytics, ["trialEndsAt"]);
+	await unsetTraits(["trialEndsAt"]);
 }
 ```
 
 ## Available Hooks
 
-| Hook           | Returns                                      |
-| -------------- | -------------------------------------------- |
-| `useAnalytics` | The active `WebAnalytics` instance or `null` |
-| `useTrack`     | A function that sends custom events          |
-| `useEvent`     | A memoized handler for one named event       |
-| `useIdentify`  | The `identify` function                      |
-| `useSetTraits` | The `setTraits` function                     |
-| `useLogout`    | The `logout` function                        |
-| `useConsent`   | `[consent, setConsent]` for a consent banner |
+| Hook               | Returns                                      |
+| ------------------ | -------------------------------------------- |
+| `useAnalytics`     | The active `WebAnalytics` instance or `null` |
+| `useTrack`         | A function that sends custom events          |
+| `useEvent`         | A memoized handler for one named event       |
+| `useIdentify`      | The `identify` function                      |
+| `useSetTraits`     | The `setTraits` function                     |
+| `useSetTraitsOnce` | The `setTraitsOnce` function                 |
+| `useReset`         | The `reset` function, for sign-out           |
+| `useConsent`       | `[consent, setConsent]` for a consent banner |
 
 Read more in [Events](/web-analytics/events),
 [Identify](/web-analytics/identify), and
@@ -217,8 +215,9 @@ try {
 See [React Error Boundaries](/web-analytics/error-tracking#react-error-boundaries)
 for every option.
 
-## Server Side Routes
+## Server Errors
 
-The React package only runs in the browser. If you also want to capture errors
-thrown in Next.js route handlers or server functions, read the server section in
-[Error Tracking](/web-analytics/error-tracking).
+The React package only runs in the browser. Errors thrown in Next.js route
+handlers, server components, and server functions are not reported. FastStats
+reports server errors only for apps that run on
+[Nitro](/web-analytics/error-tracking#server-errors-with-nitro).

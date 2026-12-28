@@ -1,5 +1,6 @@
 ---
 title: Install web analytics
+navTitle: Installation
 description: Add FastStats Web Analytics to your website or web app
 icon: Download
 ---
@@ -15,6 +16,15 @@ Install one of the packages below and pass your site key.
 | `@faststats/react` | You build with React or Next.js                 | [React](/web-analytics/react)           |
 | `@faststats/nuxt`  | You build with Nuxt                             | [Nuxt](/web-analytics/nuxt)             |
 | `@faststats/web`   | You use plain JavaScript or any other framework | [JavaScript](/web-analytics/javascript) |
+
+These packages cover servers, feature flags, and builds:
+
+| Package                                | Use it to                                    | Guide                                                                   |
+| -------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------- |
+| `@faststats/nitro`                     | Report server errors from Nitro or Nuxt      | [Server Errors](/web-analytics/error-tracking#server-errors-with-nitro) |
+| `@faststats/sourcemap-uploader-plugin` | Show readable stack traces for minified code | [Sourcemaps](/web-analytics/sourcemaps)                                 |
+| `@faststats/flags-sdk`                 | Evaluate flags with Vercel's Flags SDK       | [Flags SDK](/web-analytics/feature-flags/flags-sdk)                     |
+| `@faststats/openfeature`               | Read flags through OpenFeature               | [OpenFeature](/web-analytics/feature-flags/openfeature)                 |
 
 ## Install
 

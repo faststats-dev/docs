@@ -1,5 +1,6 @@
 ---
 title: Browser error tracking
+navTitle: Error tracking
 description: Capture client and server errors
 icon: Bug
 ---
@@ -51,10 +52,13 @@ init({
 
 Errors are grouped by their type and message so the same error from many
 visitors does not flood your dashboard. Identical errors within a batch are
-counted instead of repeated.
+counted instead of repeated. A page sends about 20 different errors every five
+seconds at most, and "ResizeObserver loop" notices are not reported.
 
 The first error on a page is sent right away, and the rest are batched every few
-seconds and when the page is hidden. `errorTracking()` takes no options.
+seconds and when the page is hidden. Errors captured offline are sent once the
+connection returns, if the page is still open. `errorTracking()` takes no
+options.
 
 ## Report Errors by Hand
 
@@ -72,8 +76,8 @@ try {
 }
 ```
 
-In React, import `captureException` from `@faststats/react`. In Nuxt, call
-`$faststats?.captureException(error)` or import it from `@faststats/web`.
+In React, import `captureException` from `@faststats/react`; in Nuxt, from
+`@faststats/nuxt/client`.
 
 | Option           | Type                      | Default    | Description                                      |
 | ---------------- | ------------------------- | ---------- | ------------------------------------------------ |
@@ -105,8 +109,9 @@ Each error records how it was caught as `mechanism`:
 | `react.hydration`      | A hydration mismatch reported through `onRecoverableError` |
 | `vue.error_handler`    | Vue's `errorHandler` in Nuxt, with Vue's `info` in context |
 
-Errors also include the component stack when one is given, and up to three
-levels of `cause`.
+Errors also include the component stack when one is given, up to three levels of
+`cause`, and the errors inside an `AggregateError`. Thrown objects that are not
+`Error`s are reported with their contents.
 
 ## React Error Boundaries
 
@@ -161,7 +166,8 @@ by the boundary.
 In Nuxt, enabling `extensions.errorTracking` also hooks the module into the Vue
 error handler, so component errors are reported without extra code. They use
 the `vue.error_handler` mechanism and include Vue's `info` in their context. A
-handler you set yourself still runs. Errors thrown while extensions are still
+handler you set yourself still runs, and the app stays on screen instead of
+being replaced by Nuxt's error page. Errors thrown while extensions are still
 loading are held and sent once error tracking starts.
 
 ## Server Errors with Nitro
@@ -205,22 +211,26 @@ Use the `/v3` import instead when you are on Nitro v3.
 
 ### Server Configuration
 
-The server plugin reads its settings from environment variables. The token is a
-project token, not the browser site key, so keep it on the server only.
+The server plugin reads its settings from environment variables. Use the same
+site key as in the browser. An API key scoped to the project works too; keep
+that one on the server only.
 
-| Variable                   | Default                                  | Description                              |
-| -------------------------- | ---------------------------------------- | ---------------------------------------- |
-| `FASTSTATS_TOKEN`          | required                                 | Project token used to authorize reports  |
-| `FASTSTATS_ERROR_ENDPOINT` | `https://metrics.faststats.dev/v1/error` | Where server errors are sent             |
-| `FASTSTATS_BUILD_ID`       | none                                     | Tags errors with a build for source maps |
-| `FASTSTATS_DEBUG`          | `0`                                      | Set to `1` to log reporter activity      |
+| Variable             | Default                         | Description                                               |
+| -------------------- | ------------------------------- | --------------------------------------------------------- |
+| `FASTSTATS_SITE_KEY` | required                        | Your site key, or an API key scoped to the project        |
+| `FASTSTATS_BASE_URL` | `https://metrics.faststats.dev` | The collector's address without a path, when you proxy it |
+| `FASTSTATS_BUILD_ID` | none                            | Tags errors with a build for source maps                  |
+| `FASTSTATS_DEBUG`    | `0`                             | Set to `1` to log failed reports                          |
 
 ```bash title=".env"
-FASTSTATS_TOKEN=your_project_token
+FASTSTATS_SITE_KEY=your_site_key
 ```
 
-If `FASTSTATS_TOKEN` is not set the plugin stays silent and skips reporting, so
-it is safe to leave installed in environments without a token.
+Without a site key, the plugin logs a warning on the first error and reports
+nothing, so it is safe to leave installed in environments without one.
+
+Errors your app answers with on purpose below status 500, such as a 404 from
+`createError`, are not reported.
 
 ### Custom Configuration
 
@@ -228,30 +238,30 @@ You can also create a plugin with explicit options instead of environment
 variables. This lets you attach extra context to every error.
 
 ```ts title="server/plugins/faststats.ts"
-import { createFaststatsNitroPluginV2 } from "@faststats/nitro/v2";
+import { createFastStatsNitroPluginV2 } from "@faststats/nitro/v2";
 
-export default createFaststatsNitroPluginV2({
-	token: process.env.FASTSTATS_TOKEN,
+export default createFastStatsNitroPluginV2({
+	siteKey: process.env.FASTSTATS_SITE_KEY,
 	getContext: ({ path }) => ({ route: path }),
 });
 ```
 
 `getContext` receives the `error`, the request `path`, and Nitro's error `tags`.
-Use `createFaststatsNitroPluginV3` from `@faststats/nitro/v3` on Nitro v3.
+Use `createFastStatsNitroPluginV3` from `@faststats/nitro/v3` on Nitro v3.
 
-| Option          | Default | Description                                  |
-| --------------- | ------- | -------------------------------------------- |
-| `token`         | env     | Project token                                |
-| `errorEndpoint` | env     | Where server errors are sent                 |
-| `buildId`       | env     | Build ID for source maps                     |
-| `debug`         | `false` | Logs reporter activity                       |
-| `getContext`    | none    | Returns extra context attached to each error |
+| Option       | Default | Description                                        |
+| ------------ | ------- | -------------------------------------------------- |
+| `siteKey`    | env     | Your site key, or an API key scoped to the project |
+| `baseUrl`    | env     | The collector's address, without a path            |
+| `buildId`    | env     | Build ID for source maps                           |
+| `debug`      | `false` | Logs failed reports                                |
+| `getContext` | none    | Returns extra context attached to each error       |
 
 Options you pass win over the environment variables.
 
 The reporter sends errors every 5 seconds, or right away once 50 distinct
 errors are waiting, and sends what is waiting when the server closes. After 5
-failed sends in a row it pauses for a minute, and while the collector is
+failed sends in a row it pauses for a minute, a send gives up after 5 seconds, and while the collector is
 unreachable it keeps at most 500 distinct errors, so a broken endpoint never
 slows your server down. Reporting never crashes the server, even for an error
 whose `cause` points back at itself.

@@ -51,8 +51,7 @@ init({
 
 ## Track Custom Events
 
-The package exports functions that use the shared client. Calls made before
-`init` are ignored.
+The package exports functions that use the shared client.
 
 ```ts
 import { track } from "@faststats/web";
@@ -61,6 +60,20 @@ document.querySelector("#buy")?.addEventListener("click", () => {
 	track("purchase", { plan: "pro", price: 29 });
 });
 ```
+
+### Early Calls
+
+You can call these functions before `init`, for example from a module that loads
+first:
+
+- Up to 20 `track`, `setPageProperties`, `identify`, and trait calls are kept
+  and made once `init` runs.
+- Up to 20 errors passed to `captureException` are kept and sent once error
+  tracking starts.
+- An answer passed to `setConsent` is kept and used over the `consent` option.
+
+Nothing is kept across a page load, and calls after `shutdown` are ignored until
+you call `init` again.
 
 ## Single Page Apps
 
@@ -93,8 +106,8 @@ analytics.track("purchase", { plan: "pro" });
 analytics.destroy();
 ```
 
-You can also construct `WebAnalytics` directly. Like `createClient`, it does not
-start until you call `start()`.
+`WebAnalytics` is exported as a type only, for annotating a client. Create one
+with `createClient`, not `new WebAnalytics()`.
 
 ## Shut Down the Shared Client
 

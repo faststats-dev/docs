@@ -14,14 +14,14 @@ resolves those flags from FastStats.
 npm install flags @faststats/flags-sdk
 ```
 
-Set `FASTSTATS_FLAGS_TOKEN` to the project's token, or to a FastStats API key
+Set `FASTSTATS_SITE_KEY` to your site key, or to a FastStats API key
 scoped to the project with the `featureFlagEvaluation:evaluate` permission:
 
 ```bash title=".env.local"
-FASTSTATS_FLAGS_TOKEN=your_project_token
+FASTSTATS_SITE_KEY=your_site_key
 ```
 
-The token is read on the first evaluation, so builds do not need it.
+The key is read on the first evaluation, so builds do not need it.
 
 ## Declare Flags
 
@@ -102,7 +102,7 @@ the service cannot be reached within `timeoutMs`. A missing flag without a
 import { createFastStatsAdapter } from "@faststats/flags-sdk";
 
 export const fastStatsAdapter = createFastStatsAdapter({
-	token: process.env.MY_FLAGS_TOKEN,
+	siteKey: process.env.MY_SITE_KEY,
 	timeoutMs: 1000,
 	origin: "https://faststats.dev/project/your-project-slug/feature-flags",
 });
@@ -110,14 +110,12 @@ export const fastStatsAdapter = createFastStatsAdapter({
 
 | Option      | Environment variable       | Default                       | Description                                |
 | ----------- | -------------------------- | ----------------------------- | ------------------------------------------ |
-| `token`     | `FASTSTATS_FLAGS_TOKEN`    | required                      | Project token or API key                   |
-| `endpoint`  | `FASTSTATS_FLAGS_ENDPOINT` | `https://flags.faststats.dev` | Base URL of the flags service              |
+| `siteKey`   | `FASTSTATS_SITE_KEY`       | required                      | Site key or API key                        |
+| `baseUrl`   | `FASTSTATS_FLAGS_BASE_URL` | `https://flags.faststats.dev` | Base URL of the flags service              |
 | `timeoutMs` |                            | `3000`                        | Aborts a slower request                    |
 | `origin`    |                            | none                          | Dashboard link shown in the Flags Explorer |
 | `fetch`     |                            | global `fetch`                | A `fetch` implementation to use instead    |
 
-`FASTSTATS_TOKEN` is also accepted when `FASTSTATS_FLAGS_TOKEN` is not set.
-
 In runtimes without a `process` global, such as Cloudflare Workers without
-Node.js compatibility, environment variables cannot be read, so pass `token`
+Node.js compatibility, environment variables cannot be read, so pass `siteKey`
 to `createFastStatsAdapter`.

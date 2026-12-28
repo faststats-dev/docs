@@ -22,7 +22,7 @@ npm install --save-dev @faststats/sourcemap-uploader-plugin
 ```
 
 You also need a sourcemap upload key from your FastStats project settings. Store
-it as a secret in CI and pass it to the plugin with `authToken`.
+it as a secret in CI and pass it to the plugin with `apiKey`.
 
 ```bash title=".env"
 FASTSTATS_SOURCEMAP_KEY=your_sourcemap_upload_key
@@ -30,9 +30,8 @@ FASTSTATS_SOURCEMAP_KEY=your_sourcemap_upload_key
 
 ## Add it to your bundler
 
-Turn on sourcemap output in your bundler, then add the FastStats plugin. The
-default upload endpoint is `https://sourcemaps.faststats.dev/v0/upload`, so most
-projects only need to pass `authToken`.
+Turn on sourcemap output in your bundler, then add the FastStats plugin. Most
+projects only need to pass `apiKey`.
 
 <Tabs defaultIndex="0" groupId="sourcemap-bundler" items={["Vite", "Rollup", "Webpack", "Rspack", "esbuild"]}>
   <Tab id="vite" value="Vite">
@@ -47,7 +46,7 @@ export default defineConfig({
 	},
 	plugins: [
 		sourcemapsPlugin({
-			authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+			apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 		}),
 	],
 });
@@ -68,7 +67,7 @@ export default {
 	},
 	plugins: [
 		sourcemapsPlugin({
-			authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+			apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 		}),
 	],
 };
@@ -84,7 +83,7 @@ export default {
 	devtool: "source-map",
 	plugins: [
 		sourcemapsPlugin({
-			authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+			apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 		}),
 	],
 };
@@ -100,7 +99,7 @@ export default {
 	devtool: "source-map",
 	plugins: [
 		sourcemapsPlugin({
-			authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+			apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 		}),
 	],
 };
@@ -120,7 +119,7 @@ await build({
 	outfile: "dist/app.js",
 	plugins: [
 		sourcemapsPlugin({
-			authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+			apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 		}),
 	],
 });
@@ -171,7 +170,7 @@ successful upload.
 
 ```ts
 sourcemapsPlugin({
-	authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+	apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 	deleteAfterUpload: true,
 });
 ```
@@ -182,38 +181,45 @@ Every upload has a `buildId`. The browser error reporter sends the same build ID
 with each error, which is how FastStats finds the right sourcemap.
 
 The plugin writes the build ID to `globalThis.__FASTSTATS_BUILD__` in your
-bundle, and `@faststats/web` reads it from there. Version 0.17.0 of the web SDK
-needs plugin version 0.6.0 or later, which uses this name; upgrade both
-together.
+bundle, and `@faststats/web` reads it from there. The plugin shares its version
+number with the other FastStats packages, so install the same version as
+`@faststats/web`.
 
-By default the plugin uses the current git commit hash. If git is not available,
+With Farm the build ID is not injected. Pass a `buildId` and set
+`globalThis.__FASTSTATS_BUILD__ = { buildId }` in your entry file yourself.
+
+By default the plugin uses the commit hash from your CI provider or git. If
+neither is available,
 it creates a random ID for that build without printing git's error. You can also
 set the ID yourself.
 
 ```ts
 sourcemapsPlugin({
-	authToken: process.env.FASTSTATS_SOURCEMAP_KEY,
+	apiKey: process.env.FASTSTATS_SOURCEMAP_KEY,
 	buildId: process.env.GITHUB_SHA,
 });
 ```
 
 ## Options
 
-`authToken` is the bearer token used to upload sourcemaps. You should almost
+`apiKey` is the API key used to upload sourcemaps. It needs the
+`sourceMap:upload` permission. You should almost
 always set it from an environment variable. If it is missing, the plugin warns
 and skips the upload instead of failing the build. Set `enabled: false` to turn
 off the warning.
 
-`endpoint` changes where sourcemaps are uploaded. Use this only if you are using
-a self hosted sourcemap service.
+`baseUrl` changes where sourcemaps are uploaded. The default is
+`https://sourcemaps.faststats.dev`. Give it without a path; the plugin adds
+`/v0/upload`. Use this only if you are using a self hosted sourcemap service.
 
 `buildId` sets the build ID manually. If you leave it empty, the plugin uses the
-current git commit hash when it can.
+commit hash when it can.
 
 `deleteAfterUpload` removes `.map` files after a successful upload.
 
 `failOnError` controls whether a failed upload fails the build. It is `true` by
-default. With `false`, the error is logged as a warning and the build
+default. An upload that cannot connect, or gets a `429` or `5xx` response, is
+tried up to three times first. With `false`, the error is logged as a warning and the build
 continues.
 
 `enabled` can turn the plugin on or off. It accepts a boolean or a function that
@@ -221,6 +227,8 @@ receives the bundler name.
 
 `maxUploadBodyBytes` controls the largest upload request body. The default is 50
 MB. Larger sourcemap sets are split into multiple upload requests.
+
+`fetch` is a `fetch` implementation to use instead of the global one.
 
 `onUploadSuccess` and `onUploadError` let you run custom code after an upload
 succeeds or fails.

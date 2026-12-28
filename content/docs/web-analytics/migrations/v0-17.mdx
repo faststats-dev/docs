@@ -4,17 +4,103 @@ description: Upgrade the FastStats Web SDK from 0.16.x to 0.17.0
 ---
 
 This guide covers the breaking changes in `@faststats/web`, `@faststats/react`,
-`@faststats/nuxt`, `@faststats/nitro`, and `@faststats/sourcemap-uploader-plugin`
-between `0.16.x` and `0.17.0`. Update all FastStats packages together, and the
-sourcemap plugin to 0.6.0 or later.
+`@faststats/nuxt`, `@faststats/nitro`, `@faststats/flags-sdk`,
+`@faststats/openfeature`, and `@faststats/sourcemap-uploader-plugin` between
+`0.16.x` and `0.17.0`. All packages now share one version, so the sourcemap
+plugin goes from 0.5 straight to 0.17. Update them together.
 
 ```npm
 npm install @faststats/web@0.17 @faststats/react@0.17
-npm install --save-dev @faststats/sourcemap-uploader-plugin@0.6
+npm install --save-dev @faststats/sourcemap-uploader-plugin@0.17
 ```
 
 Install only the packages you use: `@faststats/nuxt@0.17` instead of
 `@faststats/react` in Nuxt, and `@faststats/nitro@0.17` for server errors.
+
+## Checklist
+
+TypeScript finds most of these for you. The ones marked **silent** do not fail
+the build, so search your code and your hosting settings for them.
+
+- [Environment variables](#one-name-for-keys-and-addresses) renamed to
+  `FASTSTATS_SITE_KEY` and `FASTSTATS_BASE_URL` (**silent**)
+- [`setTraits(…, { mode: "setOnce" })`](#set-traits-once) replaced with
+  `setTraitsOnce()` (**silent** in JavaScript: it now overwrites)
+- [`logout()`](#log-out) replaced with `reset()`
+- [Consent](#consent) options and hooks replaced
+- [`reportError()`](#reporting-errors) replaced with `captureException()`
+- [`new WebAnalytics()`](#smaller-renames) replaced with `createClient()`
+- [Sourcemap plugin](#source-map-build-id) upgraded with the web SDK
+  (**silent**: stack traces stay minified)
+- [Proxy](#collector-paths) forwards `/v1/events` and `/v1/replays`
+  (**silent**)
+
+## One Name for Keys and Addresses
+
+Every package now uses the same names, and the old ones no longer work. Your
+public key is `siteKey` everywhere; its value stays the same. Service addresses
+are `baseUrl`, without a path.
+
+| Package               | 0.16                     | 0.17                                                  |
+| --------------------- | ------------------------ | ----------------------------------------------------- |
+| Nitro                 | `token`                  | `siteKey`                                             |
+| Nitro                 | `errorEndpoint`          | `baseUrl`, without `/v1/error`                        |
+| Flags SDK             | `token`, `endpoint`      | `siteKey`, `baseUrl`                                  |
+| OpenFeature           | `token`, `endpoint`      | `siteKey`, `baseUrl`                                  |
+| Browser feature flags | `endpoint`               | `baseUrl`                                             |
+| Sourcemap plugin      | `authToken`              | `apiKey`                                              |
+| Sourcemap plugin      | `endpoint`               | `baseUrl`, without `/v0/upload`                       |
+| Sourcemap plugin      | `fetchImpl`              | `fetch`                                               |
+| Web client            | `client.getExternalId()` | `client.getUserId()`, `undefined` before `identify()` |
+
+Rename the environment variables wherever your app is deployed:
+
+| 0.16                                                              | 0.17                                      |
+| ----------------------------------------------------------------- | ----------------------------------------- |
+| `FASTSTATS_TOKEN`, `FASTSTATS_API_TOKEN`, `FASTSTATS_FLAGS_TOKEN` | `FASTSTATS_SITE_KEY`                      |
+| `FASTSTATS_ERROR_ENDPOINT`                                        | `FASTSTATS_BASE_URL`, without `/v1/error` |
+| `FASTSTATS_FLAGS_ENDPOINT`                                        | `FASTSTATS_FLAGS_BASE_URL`                |
+
+```bash title=".env"
+# 0.16
+FASTSTATS_TOKEN=your_site_key
+FASTSTATS_ERROR_ENDPOINT=https://stats.example.com/v1/error
+
+# 0.17
+FASTSTATS_SITE_KEY=your_site_key
+FASTSTATS_BASE_URL=https://stats.example.com
+```
+
+If the new variable is missing, Nitro logs a warning on the first error and
+reports nothing, and the Flags SDK throws `Missing site key`.
+
+## Log Out
+
+`logout()` is now `reset()`, and React's `useLogout()` is `useReset()`.
+
+| 0.16            | 0.17                               |
+| --------------- | ---------------------------------- |
+| `logout()`      | `reset()`                          |
+| `logout(false)` | `reset({ keepAnonymousId: true })` |
+| `useLogout()`   | `useReset()`                       |
+
+## Set Traits Once
+
+`setTraits(traits, { mode: "setOnce" })` is now `setTraitsOnce(traits)`, and
+React has `useSetTraitsOnce()`. The `SetTraitsOptions` type is removed.
+
+```ts
+// 0.16
+await setTraits({ signupSource: "newsletter" }, { mode: "setOnce" });
+
+// 0.17
+await setTraitsOnce({ signupSource: "newsletter" });
+```
+
+<Callout type="warning">
+	Update every call. In JavaScript, `setTraits` ignores the second argument and
+	overwrites the values you meant to keep.
+</Callout>
 
 ## Consent
 
@@ -66,6 +152,13 @@ they decline, keep the default `cookieless: "never"`, which sends nothing until
 they accept. See [Consent and Cookieless](/web-analytics/consent) for every
 combination.
 
+Setting `"denied"` now also removes every ID the SDK stored. If you passed
+`"denied"` while waiting for an answer, pass `"pending"` instead.
+
+`cookieless: true` still tracks without identifiers, so an untyped config or
+`NUXT_PUBLIC_FASTSTATS_COOKIELESS=true` does not start storing them. TypeScript
+rejects it; use `"always"`.
+
 ## Reporting Errors
 
 `reportError()` is replaced by `captureException()`, both as a standalone
@@ -91,7 +184,12 @@ try {
 
 In React, import `captureException` from `@faststats/react`. Without the
 `errorTracking()` extension, `captureException` now logs a warning once instead
-of dropping the error silently. See
+of dropping the error silently.
+
+In a custom extension, the `error` hook now receives whatever was thrown, which
+may not be an `Error`. Check with `instanceof Error` before reading its `name` or
+`message`. The `consentChange` hook now only fires when consent changes whether
+identifiers are stored. See [Custom Extensions](/web-analytics/configuration#custom-extensions) and
 [Report Errors by Hand](/web-analytics/error-tracking#report-errors-by-hand).
 
 ## Source Map Build ID
@@ -100,8 +198,8 @@ The build ID now lives at `globalThis.__FASTSTATS_BUILD__` instead of
 `__SOURCEMAPS_BUILD__`, and the sourcemap plugin's `globalKey` option is
 removed. `@faststats/web` 0.17 no longer reads the old name, so errors from a
 bundle built with an older plugin do not match their source maps. Upgrade
-`@faststats/sourcemap-uploader-plugin` to 0.6.0 or later and remove
-`globalKey` from its options.
+`@faststats/sourcemap-uploader-plugin` to 0.17 and remove `globalKey` from its
+options. If your own code reads the global, rename it there too.
 
 ## Collector Paths
 
@@ -146,30 +244,48 @@ faststats: {
 }
 ```
 
+## Smaller Renames
+
+| 0.16                            | 0.17                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `new WebAnalytics(options)`     | `createClient(options)`; `WebAnalytics` is only a type                   |
+| `pageview(properties)`          | [`setPageProperties(properties)`](/web-analytics/events#page-properties) |
+| `SessionReplayExtensionOptions` | `SessionReplayOptions`                                                   |
+
+`setPageProperties` adds its properties to the current page's automatic
+pageview and does nothing once that is sent.
+
 ## Nuxt
 
 `useNuxtApp().$faststats` is now typed `WebAnalytics | undefined`, because it
-is `undefined` on the server and without a site key. Call it with `?.`:
+is `undefined` on the server and without a site key. Call it with `?.`, or import
+the functions from the new `@faststats/nuxt/client`:
 
 ```ts
-const { $faststats } = useNuxtApp();
+import { track } from "@faststats/nuxt/client";
 
-$faststats?.track("purchase", { plan: "pro" });
+track("purchase", { plan: "pro" });
 ```
 
 ## Nitro Server Errors
 
-The Nitro plugin no longer accepts `sessionId`, `pluginId`, `flushIntervalMs`,
+`createFaststatsNitroPluginV2()` and `createFaststatsNitroPluginV3()` are now
+spelled `createFastStatsNitroPluginV2()` and `createFastStatsNitroPluginV3()`.
+The default exports are unchanged. `token` and `errorEndpoint` are
+[`siteKey` and `baseUrl`](#one-name-for-keys-and-addresses).
+
+The plugin no longer accepts `sessionId`, `pluginId`, `flushIntervalMs`,
 `maxBatchHashes`, `circuitBreakerFailures`, or `circuitBreakerPauseMs`, and no
-longer reads `FASTSTATS_SESSION_ID` or the other `FASTSTATS_ERROR_*` tuning
-variables. `FASTSTATS_ERROR_ENDPOINT` still works. Remove those options; errors
-are now sent every 5 seconds, or right away once 50 distinct errors are waiting.
+longer reads `FASTSTATS_SESSION_ID` or any `FASTSTATS_ERROR_*` variable. Remove
+them; errors are now sent every 5 seconds, or right away once 50 distinct errors
+are waiting. 404s and other 4xx errors your app throws on purpose are no longer
+reported.
 
 ```ts title="server/plugins/faststats.ts"
-import { createFaststatsNitroPluginV2 } from "@faststats/nitro/v2";
+import { createFastStatsNitroPluginV2 } from "@faststats/nitro/v2";
 
-export default createFaststatsNitroPluginV2({
-	token: process.env.FASTSTATS_TOKEN,
+export default createFastStatsNitroPluginV2({
+	siteKey: process.env.FASTSTATS_SITE_KEY,
 	getContext: ({ path }) => ({ route: path }),
 });
 ```
@@ -181,6 +297,15 @@ export default createFaststatsNitroPluginV2({
 `maxLowLatencyBatchSizeBytes`, `maxPendingBatches`, `maxQueueSizeBytes`,
 `compress`, and `mutationThrottle`. Privacy, console, network, and snapshot
 options are unchanged.
+
+With `maskAllInputs: false`, `maskInputOptions` now adds to the default masked
+types instead of replacing them, so passwords, emails, and phone numbers stay
+masked. Set a type to `false` to record it.
+
+## OpenFeature Exposures
+
+The web provider records an exposure when your app first reads a flag, instead
+of for every flag it loads. Expect lower exposure numbers after the upgrade.
 
 ## New in 0.17
 
@@ -194,7 +319,12 @@ options are unchanged.
   of `cause`, and are held when captured before `init()`.
 - Events are batched, retried, and kept for the tab's next page when a page
   closes before they are delivered. `flush()` sends them right away.
-- `<Analytics>` and the Nuxt module start the shared client, so functions like
-  `track()` from `@faststats/web` work outside components.
+- Up to 20 `track()`, `identify()`, `setPageProperties()`, and trait calls made
+  before `init()` are [kept and made by it](/web-analytics/javascript#early-calls)
+  instead of being ignored.
+- `<Analytics>` and the Nuxt module start the shared client, so `track()`,
+  `identify()`, and the other functions work outside components. They are
+  exported from `@faststats/react` and `@faststats/nuxt/client`, so you can
+  remove `@faststats/web` if you only installed it for them.
 - [Custom extensions](/web-analytics/configuration#custom-extensions) can send
   events and signals.

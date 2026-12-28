@@ -7,9 +7,17 @@ icon: UserCheck
 Call `identify` after sign-in to link the anonymous visitor to a stable external
 user ID and optional profile data.
 
-Import `identify`, `setTraits`, and `unsetTraits` from
-`@faststats/web/identity`. You only need them where users sign in: events on
-other pages are still linked to the user.
+Import `identify`, `setTraits`, `setTraitsOnce`, and `unsetTraits` from the
+package you installed:
+
+| Package            | Import from                                  |
+| ------------------ | -------------------------------------------- |
+| `@faststats/web`   | `@faststats/web/identity`                    |
+| `@faststats/react` | `@faststats/react`, which also has the hooks |
+| `@faststats/nuxt`  | `@faststats/nuxt/client`                     |
+
+You only need them where users sign in: events on other pages are still linked
+to the user.
 
 ## Identify a User
 
@@ -30,14 +38,12 @@ await identify("user_123", "ada@example.com", {
     <Tab value="Nuxt">
 
 ```ts
-import { identify } from "@faststats/web/identity";
-
-const { $faststats } = useNuxtApp();
+import { identify } from "@faststats/nuxt/client";
 
 // The client only exists in the browser, so call it from onMounted or an
 // event handler rather than during server rendering.
 onMounted(async () => {
-	await identify($faststats, "user_123", "ada@example.com", {
+	await identify("user_123", "ada@example.com", {
 		name: "Ada Lovelace",
 		traits: { plan: "pro" },
 	});
@@ -60,20 +66,13 @@ await identify("user_123", "ada@example.com", {
 
 </Tabs>
 
-By default they use the client from `init()`. To use another client, such as
-one from `createClient()` or Nuxt's `$faststats`, pass it first:
+By default they use the shared client that `init()`, `<Analytics>`, or the Nuxt
+module starts. To use another client from `createClient()`, pass it first:
 `identify(client, "user_123")`.
 
-<Callout type="warning" title="Changed in 0.16.0">
-	These functions used to be exported from `@faststats/web` and available as
-	client methods. Import them from `@faststats/web/identity` and replace
-	`client.identify(...)` with `identify(client, ...)`. The React hooks are
-	unchanged.
-</Callout>
-
-The external ID is required and can be a string or a number. Email and all
-profile fields are optional. You can
-also pass one object instead of positional arguments.
+The external ID is a required string, so convert a numeric ID with `String(id)`.
+Email and all profile fields are optional. You can also pass one object instead
+of positional arguments.
 
 <Callout type="warning">
 	Use an opaque, stable user ID such as your database ID as the external ID, not
@@ -120,11 +119,6 @@ await identify("user_123", "ada@example.com", {
 });
 ```
 
-<Callout type="info">
-	`traitsOnce`, `setTraits`, and `unsetTraits` need `@faststats/web` or
-	`@faststats/react` 0.14.0 or later.
-</Callout>
-
 ## Update Traits
 
 Use `setTraits` to change traits on the identified user without calling
@@ -148,13 +142,11 @@ async function onUpgrade(plan: string) {
     <Tab value="Nuxt">
 
 ```ts
-import { setTraits } from "@faststats/web/identity";
-
-const { $faststats } = useNuxtApp();
+import { setTraits } from "@faststats/nuxt/client";
 
 // Call from an event handler or onMounted, never during server rendering.
 async function onUpgrade() {
-	await setTraits($faststats, { plan: "pro" });
+	await setTraits({ plan: "pro" });
 }
 ```
 
@@ -176,27 +168,27 @@ are left untouched.
 
 ### Set Once
 
-Pass `{ mode: "setOnce" }` to only set keys the person does not have yet. Later
+Use `setTraitsOnce` to only set keys the person does not have yet. Later
 calls never overwrite the first value, so you can call it on every visit to an
 onboarding step and still keep where the user originally came from.
 
 ```ts
-import { setTraits } from "@faststats/web/identity";
+import { setTraitsOnce } from "@faststats/web/identity";
 
 const params = new URLSearchParams(location.search);
 
-await setTraits(
-	{
-		signupSource: params.get("utm_source") ?? "direct",
-		firstLandingPage: location.pathname,
-	},
-	{ mode: "setOnce" },
-);
+await setTraitsOnce({
+	signupSource: params.get("utm_source") ?? "direct",
+	firstLandingPage: location.pathname,
+});
 ```
 
-| Option | Type                 | Description                                                     |
-| ------ | -------------------- | --------------------------------------------------------------- |
-| `mode` | `"set" \| "setOnce"` | `"set"` (default) overwrites; `"setOnce"` keeps existing values |
+In React components, use the `useSetTraitsOnce` hook.
+
+<Callout type="warning">
+	`setTraits` no longer takes `{ mode: "setOnce" }`. It ignores a second argument
+	and overwrites the values, so replace every such call with `setTraitsOnce`.
+</Callout>
 
 ### Remove Traits
 
@@ -208,23 +200,21 @@ import { unsetTraits } from "@faststats/web/identity";
 await unsetTraits(["trialEndsAt", "legacyPlan"]);
 ```
 
-In Nuxt, pass `$faststats` first. In React, pass the client from
-`useAnalytics()`.
-
 ### Before Identify
 
-If the visitor has not been identified yet, `setTraits` and `unsetTraits` keep
+If the visitor has not been identified yet, the trait functions keep
 the change in memory and send it, in order, right after the next successful
-`identify` call. The queue only lives for the current page, or the current session of a single-page app: a full
-page load or reload discards it, and `logout` clears it. Use it for changes
+`identify` call. The queue only lives for the current page, or the current
+session of a single-page app: a full page load or reload discards it, and
+`reset` clears it. Use it for changes
 that happen on the same page as sign-in, such as a sign-up form that creates the
 account and identifies the user without navigating away.
 
 ```ts
-import { identify, setTraits } from "@faststats/web/identity";
+import { identify, setTraitsOnce } from "@faststats/web/identity";
 
 // In the sign-up form, before the account exists
-await setTraits({ signupSource: "newsletter" }, { mode: "setOnce" });
+await setTraitsOnce({ signupSource: "newsletter" });
 
 // On the same page, once the account is created. The queued trait is sent
 // right after this call succeeds.
@@ -233,7 +223,7 @@ await identify("user_123", "ada@example.com", { traits: { plan: "free" } });
 
 Queued changes are applied after the `identify` request, so for the same key
 they win over the traits passed to `identify` itself. Once `identify` has been
-called, `setTraits` and `unsetTraits` apply to that user right away, even while
+called, trait changes apply to that user right away, even while
 its request is still in flight.
 
 ## Return Value
@@ -241,9 +231,10 @@ its request is still in flight.
 `identify` resolves to `true` when the request was sent, or skipped because the
 same identify was already sent in this session. It returns `false` if
 the client is not tracking, cookieless mode is active, or
-the external ID is empty.
+the external ID is empty. A call made before the first `init()` also resolves to
+`false`, and is made again once `init()` runs.
 
-`setTraits` and `unsetTraits` resolve to `true` once the change is sent for the
+`setTraits`, `setTraitsOnce`, and `unsetTraits` resolve to `true` once the change is sent for the
 identified user. They resolve to `false` when the change was queued for the
 next `identify`, when the request fails, or when the client is not tracking or
 cookieless mode is active.
@@ -258,18 +249,18 @@ Vitals reports do not include it. Events are attributed to the person right
 away, and activity from the same user on different devices ends up on one
 profile.
 
-`logout` always removes the stored ID, whatever the consent mode, and so does
+`reset` always removes the stored ID, whatever the consent, and so does
 setting consent to `"denied"`.
 
-Read the stored ID with `getExternalId()` on the client instance. It returns an
-empty string before `identify`, in cookieless mode, and when the client is not
+Read the stored ID with `getUserId()` on the client instance. It returns
+`undefined` before `identify`, in cookieless mode, and when the client is not
 tracking.
 
 ```ts
 import { init } from "@faststats/web";
 
 const analytics = init({ siteKey: "your_site_key" });
-const userId = analytics.getExternalId();
+const userId = analytics.getUserId();
 ```
 
 In React the instance comes from `useAnalytics()`; in Nuxt it is `$faststats`.
@@ -277,8 +268,8 @@ In React the instance comes from `useAnalytics()`; in Nuxt it is `$faststats`.
 ## Cookieless Mode
 
 In [cookieless mode](/web-analytics/consent#cookieless-mode), the
-external ID is never stored or sent. `identify`, `setTraits`, and `unsetTraits`
-send nothing and resolve to `false`.
+external ID is never stored or sent. `identify` and the trait functions send
+nothing and resolve to `false`.
 
 <Callout type="info">
 	Identification is disabled in cookieless mode because there is no stored
@@ -287,18 +278,44 @@ send nothing and resolve to `false`.
 
 ## Log Out
 
-Call `logout` after sign-out. It forgets the stored external ID, drops any
-queued trait changes, rotates the session, and by default resets the anonymous
-identifier. The external ID is removed even when consent is denied or cookieless
-mode is active, so the next person on a shared device is never attributed to
-the previous user.
+Call `reset` after sign-out. It forgets the stored external ID, drops any
+queued trait changes, starts a new session, and by default replaces the
+anonymous identifier, so the next person counts as a new visitor. The external
+ID is removed even when consent is denied or cookieless mode is active, so the
+next person on a shared device is never attributed to the previous user.
 
-```ts
-import { logout } from "@faststats/web";
+<Tabs items={["React", "Nuxt", "JavaScript"]}>
+	<Tab value="React">
 
-logout();
+```tsx
+import { useReset } from "@faststats/react";
+
+const reset = useReset();
+
+<button onClick={() => reset()}>Log out</button>;
 ```
 
-Pass `false` to keep the anonymous identifier and only clear the external ID
-and reset the session. In React use `useLogout`; in Nuxt call
-`$faststats?.logout()`.
+    </Tab>
+    <Tab value="Nuxt">
+
+```ts
+import { reset } from "@faststats/nuxt/client";
+
+reset();
+```
+
+    </Tab>
+    <Tab value="JavaScript">
+
+```ts
+import { reset } from "@faststats/web";
+
+reset();
+```
+
+    </Tab>
+
+</Tabs>
+
+To keep counting the same visitor and only forget the user and session, call
+`reset({ keepAnonymousId: true })`.

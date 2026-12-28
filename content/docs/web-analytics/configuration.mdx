@@ -1,12 +1,13 @@
 ---
 title: Web SDK configuration
+navTitle: Configuration
 description: Configure the FastStats Web Analytics core and extensions
 icon: Settings
 ---
 
 React and JavaScript use the same core options. Pass them as props to React's
-`Analytics` component or to JavaScript's `init`, `createClient`, or
-`WebAnalytics` constructor. In Nuxt, place them under `faststats`.
+`Analytics` component or to JavaScript's `init` or `createClient`. In Nuxt,
+place them under `faststats`.
 
 ## Core Options
 
@@ -24,14 +25,17 @@ See [Consent and Cookieless](/web-analytics/consent) for how `consent` and
 `cookieless` work together.
 
 The `siteKey` is public and safe to include in browser code. If it is missing
-or empty, the client logs a warning and tracks nothing. `baseUrl` applies
-to the core and all built-in extensions.
+or empty, the client logs a warning and tracks nothing. Whitespace around it is
+ignored. `baseUrl` applies to the core and every built-in extension except
+[feature flags](/web-analytics/feature-flags#options), which have their own
+`baseUrl`. Give it without a path; the SDK adds `/v1/events` and the others.
 
 ## Extensions
 
 Error tracking, Web Vitals, session replay, click signals, and CSP violation
-reporting are separate, tree-shakeable imports. Outbound link tracking is part of the core and needs no setup. With React or JavaScript, create each extension and add
-it to the `extensions` array.
+reporting are separate, tree-shakeable imports. Outbound link tracking is part of
+the core and needs no setup. With React or JavaScript, create each extension and
+add it to the `extensions` array.
 
 <Tabs items={["React", "JavaScript"]}>
 	<Tab value="React">
@@ -111,9 +115,9 @@ See [Session Replay](/web-analytics/session-replay) and
 
 ## Lifecycle
 
-`init` starts the JavaScript shared client immediately. `createClient` and the
-`WebAnalytics` constructor create independent clients that must be started
-explicitly.
+`init` starts the JavaScript shared client immediately. `createClient` creates
+an independent client that you start yourself. `WebAnalytics` is exported only
+as a type.
 
 ```ts
 import { createClient } from "@faststats/web";
@@ -129,9 +133,9 @@ Events are batched and sent a second after the first one, or right away once
 50 are waiting. Call `flush()` (or `analytics.flush()`) to send waiting events
 now, for example before a redirect. See [Events](/web-analytics/events#delivery).
 
-React and Nuxt own this lifecycle. Their client is the shared client, so the
-functions exported by `@faststats/web` and `@faststats/web/identity`, such as
-`track` and `identify`, also reach it from code outside components.
+React and Nuxt own this lifecycle. Their client is the shared client, so `track`,
+`identify`, `setConsent`, and the other functions exported by `@faststats/react`
+and `@faststats/nuxt/client` also reach it from code outside components.
 
 ## Custom Extensions
 
@@ -161,7 +165,8 @@ export function diagnostics(): AnalyticsExtension {
 The context exposes `siteKey`, `baseUrl`, `debug`, `trackHash`,
 `isCookieless()`, `getUserId()`, `track(name, properties)`,
 `signal(kind, properties, at)`, and `on(hook, handler)`. `getUserId()`
-returns the identified user, including one identified on an earlier page load.
+returns the identified user, including one identified on an earlier page load,
+or `undefined` when nobody is identified.
 
 `track` also accepts names starting with `$`. `signal` sends a `$<kind>` event
 and passes it to every extension's `signal` hook, which is how session replay
@@ -175,9 +180,12 @@ sent.
 | `pageHide`       | `{ persisted, terminal }`                                | When the page is hidden or unloaded                                         |
 | `pageShow`       | `{ persisted }`                                          | When the page is shown, including from the bfcache                          |
 | `consentChange`  | `{ cookieless }`                                         | When consent changes whether identifiers are stored, while tracking goes on |
-| `identityChange` | `{ userId }`                                             | When `identify` changes the user, or on `logout`                            |
+| `identityChange` | `{ userId }`                                             | When `identify` changes the user, or on `reset`                             |
 | `error`          | `{ error, mechanism, handled, componentStack, context }` | When `captureException` is called                                           |
 | `signal`         | `{ kind, at, properties }`                               | When an extension calls `context.signal`                                    |
+
+The `error` hook receives whatever was thrown, which may not be an `Error`.
+Check with `instanceof Error` before reading its `name` or `message`.
 
 Extensions start when tracking starts and stop when the client is destroyed or
 tracking stops because of [consent](/web-analytics/consent). Cleanup receives

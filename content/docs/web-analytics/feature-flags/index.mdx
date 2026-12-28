@@ -1,5 +1,6 @@
 ---
 title: Browser feature flags
+navTitle: Browser flags
 description: Read FastStats feature flags in the browser with the built-in SDK
 icon: Flag
 ---
@@ -117,7 +118,8 @@ before that is safe and returns the default.
 | `subscribe(listener)` | Calls `listener` when values or `status` change; returns an unsubscribe |
 
 `reason` explains the result: `rule_match`, `target_match`, `fallthrough`,
-`disabled`, or `prerequisite_failed`. In React, `useFeatureFlags()` returns the
+`disabled`, `prerequisite_failed`, or `no_bucket_key` when the flag assigns by an
+ID the visitor does not have. In React, `useFeatureFlags()` returns the
 running instance for `status`, `details()`, `setContext()`, and `reload()`.
 
 ## Exposures
@@ -155,7 +157,7 @@ await flags.setContext({ attributes: { plan: "enterprise" } });
 ### Signed-in Users
 
 [`identify()`](/web-analytics/identify) re-evaluates flags for that user, so
-percentage rollouts follow the user across devices. `logout()` goes back to a
+percentage rollouts follow the user across devices. `reset()` goes back to a
 new anonymous visitor. While flags reload for a new user, reads serve their
 defaults rather than the previous user's values.
 
@@ -180,7 +182,7 @@ only.
 | `flags`      | `string[]`                | all flags                     | Loads only these keys, for projects with many flags |
 | `userId`     | `string`                  | none                          | Your ID for a user already signed in at startup     |
 | `attributes` | `Record<string, unknown>` | `{}`                          | Anything targeting rules should match on            |
-| `endpoint`   | `string`                  | `https://flags.faststats.dev` | Base URL of the flags service                       |
+| `baseUrl`    | `string`                  | `https://flags.faststats.dev` | Base URL of the flags service                       |
 | `timeoutMs`  | `number`                  | `3000`                        | Aborts a slower load, so flags serve their defaults |
 | `fetch`      | `typeof fetch`            | global `fetch`                | A `fetch` implementation to use instead             |
 

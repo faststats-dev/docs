@@ -127,9 +127,9 @@ const [consent, setConsent] = useConsent();
     <Tab value="Nuxt">
 
 ```ts
-const { $faststats } = useNuxtApp();
+import { setConsent } from "@faststats/nuxt/client";
 
-$faststats?.setConsent("granted");
+setConsent("granted");
 ```
 
     </Tab>
@@ -145,11 +145,19 @@ setConsent("granted");
 
 </Tabs>
 
-When tracking stops, buffered data is discarded, and `"denied"` also forgets the
-[identified user](/web-analytics/identify).
+When tracking stops, buffered data is discarded. `"denied"` also removes every ID
+the SDK stored, including the [identified user](/web-analytics/identify), so use
+`"pending"` while the visitor has not answered yet.
+
+`setConsent` can be called before the client starts. The answer is kept and used
+over the `consent` option. Read the current answer from `consent` on the client,
+or with `useConsent` in React, where it is `undefined` until `<Analytics>` has
+started.
 
 In React you can also pass your consent manager's state as the `consent` prop;
-changes are applied to the running client.
+changes are applied to the running client. Import `setConsent` from
+`@faststats/react` outside components; calling it on the client itself does not
+re-render `useConsent`.
 
 ## Upgrading from 0.16
 

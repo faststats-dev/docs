@@ -74,6 +74,17 @@ sessionReplay({
 | `blockSelector`    | `string`  | none                     | Skips recording elements matching this selector    |
 | `blockClass`       | `string`  | none                     | Skips recording elements with this class           |
 
+With `maskAllInputs: false`, passwords, emails, and phone numbers stay masked.
+`maskInputOptions` adds to those types; set one to `false` to record it:
+
+```ts
+sessionReplay({
+	maskAllInputs: false,
+	// Also masks text areas, and records emails. Passwords stay masked.
+	maskInputOptions: { textarea: true, email: false },
+});
+```
+
 Any element you mark as blocked is replaced with a placeholder, so its content
 never leaves the browser.
 
@@ -145,7 +156,12 @@ and non-essential `<head>` metadata.
 
 Replay events are uploaded in compressed batches every few seconds and when the
 page is hidden. Failed uploads are retried, and anything a closing page could
-not send is sent by the next page in the same tab.
+not send is sent by the next page in the same tab. Cookieless mode never keeps
+anything for the next page.
+
+Recording pauses when the session expires, even if the page keeps changing by
+itself, and resumes with a new session when the visitor returns. A page that is
+too large to record is skipped.
 
 Signals such as rage and dead clicks from
 [Click Signals](/web-analytics/click-signals) are marked on the replay timeline.
