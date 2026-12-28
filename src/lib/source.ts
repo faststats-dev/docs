@@ -1,5 +1,6 @@
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { getCollection } from "astro:content";
+import { flattenTree, type Item, type Node } from "fumadocs-core/page-tree";
 import { llms, loader, type InferPageType } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/plugins/lucide-icons";
 import { openapiSource, type OpenAPIPageData } from "fumadocs-openapi/server";
@@ -20,7 +21,7 @@ if (openapiRootMeta?.type === "meta") {
 	openapiRootMeta.data = {
 		...openapiRootMeta.data,
 		root: true,
-		title: "Rest API",
+		title: "REST API",
 		icon: "BookOpen",
 		pages: ["index", ...(openapiRootMeta.data.pages ?? [])],
 	};
@@ -56,6 +57,70 @@ export function getPageSlug(page: DocsPage, ...suffix: string[]) {
 
 export function getPageTitle(page: DocsPage): string {
 	return page.data.title ?? page.slugs.at(-1) ?? "";
+}
+
+const navTitles = new Map(
+	source
+		.getPages()
+		.flatMap((page) =>
+			"navTitle" in page.data && page.data.navTitle
+				? [[page.url, page.data.navTitle] as const]
+				: [],
+		),
+);
+
+function renameItem(node: Item): Item {
+	return { ...node, name: navTitles.get(node.url) ?? node.name };
+}
+
+function rename(node: Node): Node {
+	if (node.type === "page") return renameItem(node);
+	if (node.type === "separator") return node;
+	return {
+		...node,
+		index: node.index && renameItem(node.index),
+		children: node.children.map(rename),
+	};
+}
+
+const sectionOf = (page: Item) => page.url.split("/")[1] ?? "";
+/** `configuration.mdx` for `java/configuration.mdx`, the same in every section. */
+const pathInSection = (page: Item) => page.$ref?.split("/").slice(1).join("/");
+
+function buildSidebarTree(section: string) {
+	const tree = source.getPageTree();
+	const paths = new Set(
+		flattenTree(tree.children)
+			.filter((page) => sectionOf(page) === section)
+			.map(pathInSection),
+	);
+	return source.serializePageTree({
+		...tree,
+		children: tree.children.map((node) => {
+			if (node.type !== "folder") return rename(node);
+			const [first, ...others] = flattenTree([node]);
+			if (!first || sectionOf(first) === section) return rename(node);
+			const matches = others.filter(
+				(page) => page.$ref && paths.has(pathInSection(page)),
+			);
+			return { ...node, index: undefined, children: [first, ...matches] };
+		}),
+	});
+}
+
+const sidebarTrees = new Map<string, ReturnType<typeof buildSidebarTree>>();
+
+/**
+ * The serialized page tree for the pages of one section, with short names that
+ * fit on one line of the sidebar. It is part of every page's HTML, so of the
+ * other sections it only has what their tabs link to: the first page, and the
+ * page with the same path, such as Java's configuration for the web SDK's.
+ */
+export function getSidebarTree(page: DocsPage) {
+	const section = page.slugs[0] ?? "";
+	let tree = sidebarTrees.get(section);
+	if (!tree) sidebarTrees.set(section, (tree = buildSidebarTree(section)));
+	return tree;
 }
 
 /** `/platform/guide.md` for `/platform/guide`. */

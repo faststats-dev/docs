@@ -50,7 +50,9 @@ const { title, description, image, markdownUrl } = Astro.props;
 </html>
 
 <script>
+	import { hideEasterEggs } from "@/lib/easter-eggs";
 	import { enhanceImageZoom } from "@/lib/enhance-image-zoom";
 
 	document.addEventListener("astro:page-load", enhanceImageZoom);
+	hideEasterEggs();
 </script>

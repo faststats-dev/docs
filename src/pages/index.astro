@@ -1,0 +1,18 @@
+---
+import { HomePage } from "@/components/home/home-page";
+import Layout from "@/layouts/Layout.astro";
+import { homeSections } from "@/lib/home";
+---
+
+<Layout
+	title="FastStats documentation"
+	description="Guides for the FastStats dashboard, the web and Java SDKs and the REST API."
+	image="/og/home.webp"
+>
+	<HomePage
+		client:load
+		pathname={Astro.url.pathname}
+		params={Astro.params}
+		sections={homeSections}
+	/>
+</Layout>

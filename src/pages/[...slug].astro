@@ -8,6 +8,7 @@ import {
 	getPageMarkdownUrl,
 	getPageSlug,
 	getPageTitle,
+	getSidebarTree,
 	isOpenAPIPage,
 	source,
 } from "@/lib/source";
@@ -23,7 +24,7 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { page } = Astro.props;
 const provider = { pathname: Astro.url.pathname, params: Astro.params };
 const title = getPageTitle(page);
-const tree = await source.serializePageTree(source.getPageTree());
+const tree = await getSidebarTree(page);
 
 // API pages render the OpenAPI schema, the others their MDX content.
 const api = isOpenAPIPage(page) ? page.data : undefined;

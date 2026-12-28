@@ -15,7 +15,11 @@ export default defineConfig({
 		// a second copy of fumadocs-core in dev and break its React context.
 		optimizeDeps: {
 			exclude: ["fumadocs-core", "fumadocs-ui"],
-			include: ["fumadocs-openapi/ui"],
+			include: [
+				"fumadocs-openapi/ui",
+				"use-sync-external-store/shim",
+				"use-sync-external-store/shim/with-selector",
+			],
 		},
 	},
 });

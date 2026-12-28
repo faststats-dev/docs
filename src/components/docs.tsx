@@ -7,7 +7,6 @@ import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import {
 	DocsDescription,
 	DocsPage,
-	DocsTitle,
 	MarkdownCopyButton,
 } from "fumadocs-ui/layouts/notebook/page";
 import { useMemo } from "react";
@@ -15,6 +14,8 @@ import {
 	DocsSidebarBanner,
 	DocsSidebarFooter,
 } from "@/components/docs/docs-sidebar";
+import { PageBand } from "@/components/docs/page-band";
+import { TocCat } from "@/components/docs/toc-cat";
 import { Provider, type ProviderProps } from "@/components/provider";
 import { getDocsTabs } from "@/lib/docs-tabs";
 import { baseOptions } from "@/lib/layout.shared";
@@ -55,10 +56,16 @@ export function Docs({
 					footer: DocsSidebarFooter,
 				}}
 			>
-				<DocsPage toc={toc} full={full}>
-					<DocsTitle>{title}</DocsTitle>
-					<DocsDescription className="mb-0">{description}</DocsDescription>
-					<div className="flex flex-row items-center gap-2 border-b pb-6">
+				<DocsPage
+					toc={toc}
+					full={full}
+					tableOfContent={{ header: <TocCat key={provider.pathname} /> }}
+				>
+					<PageBand tree={tree} pathname={provider.pathname} title={title} />
+					<div className="mb-4 flex flex-wrap items-start justify-between gap-x-8 gap-y-4 pt-2">
+						<DocsDescription className="mb-0 max-w-[52ch] flex-1 basis-80 text-pretty">
+							{description}
+						</DocsDescription>
 						<MarkdownCopyButton markdownUrl={markdownUrl} />
 					</div>
 					{children}
