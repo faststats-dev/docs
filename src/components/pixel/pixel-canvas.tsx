@@ -1,16 +1,19 @@
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 /**
- * A canvas behind its positioned parent, painted until it unmounts. `paint`
- * runs once: give the element another `key` to start a different scene.
+ * A box filled by a scene, painted until it unmounts. `paint` runs once: give
+ * the element another `key` to start a different scene.
  */
 export function PixelCanvas({
 	paint,
 	className,
+	style,
 }: {
 	paint: (canvas: HTMLCanvasElement) => () => void;
+	/** Positions the box. By default it covers its parent, behind the content. */
 	className?: string;
+	style?: CSSProperties;
 }) {
 	const ref = useRef<HTMLCanvasElement>(null);
 	const start = useRef(paint);
@@ -18,14 +21,12 @@ export function PixelCanvas({
 		if (ref.current) return start.current(ref.current);
 	}, []);
 	return (
-		<canvas
-			ref={ref}
+		<div
 			aria-hidden="true"
-			// The scenes read the theme from the text colour.
-			className={cn(
-				"dither absolute top-0 left-0 text-black dark:text-white",
-				className,
-			)}
-		/>
+			className={cn("absolute inset-0 -z-10 overflow-hidden", className)}
+			style={style}
+		>
+			<canvas ref={ref} className="dither absolute top-0 left-0" />
+		</div>
 	);
 }

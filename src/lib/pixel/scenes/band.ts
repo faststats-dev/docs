@@ -1,75 +1,7 @@
-import { ditherScene } from "./dither";
-import { dawn, day } from "./palettes";
-import { random } from "./random";
-import { sunlight } from "./sun";
-
-// Apart from the other scenes, so docs pages don't load those of the home page.
-
-/** The skies over the pages of each section: light theme, then dark. */
-const skies: Record<string, [string[], string[]]> = {
-	platform: [day, dawn],
-	"web-analytics": [
-		[
-			"#7a1a3c",
-			"#a12a42",
-			"#cf4440",
-			"#f0713f",
-			"#ff9f5a",
-			"#ffd08a",
-			"#fff0c8",
-		],
-		[
-			"#14060f",
-			"#2a0c1f",
-			"#561530",
-			"#992a35",
-			"#e05a35",
-			"#ff9d57",
-			"#ffe0a0",
-		],
-	],
-	java: [
-		[
-			"#5c2a10",
-			"#7f3b10",
-			"#ab5512",
-			"#db7f1f",
-			"#f7a842",
-			"#ffd17c",
-			"#fff1c6",
-		],
-		[
-			"#120a05",
-			"#25130a",
-			"#4b240c",
-			"#8a4511",
-			"#cf7a1e",
-			"#ffb347",
-			"#ffe5a6",
-		],
-	],
-	api: [
-		[
-			"#1a3442",
-			"#244a5b",
-			"#34687a",
-			"#5d9196",
-			"#a3b99a",
-			"#ecd08c",
-			"#fff2cc",
-		],
-		[
-			"#070c12",
-			"#0e1a24",
-			"#1a303c",
-			"#2f545e",
-			"#6f8f83",
-			"#d9bf83",
-			"#ffeebb",
-		],
-	],
-};
-const skyOf = (section: string) => skies[section] ?? skies.platform!;
+import { ditherScene } from "../dither";
+import { skies } from "../palettes";
+import { random } from "../random";
+import { sunlight } from "../sun";
 
 /**
  * The sky over a page's title. The shelf below it holds the section's pages,
@@ -79,7 +11,7 @@ export function paintBand(
 	canvas: HTMLCanvasElement,
 	{ section, index, count }: { section: string; index: number; count: number },
 ) {
-	const [light, dark] = skyOf(section);
+	const { light, dark } = skies[section] ?? skies.platform!;
 	const place = count > 1 ? index / (count - 1) : 0;
 	return ditherScene(canvas, {
 		every: 110,
@@ -132,9 +64,6 @@ export function paintBand(
 /** `#rrggbb` darkened to a share of its brightness. */
 function shade(hex: string, share: number) {
 	const value = Number.parseInt(hex.slice(1), 16);
-	const part = (shift: number) =>
-		Math.round(((value >> shift) & 255) * share)
-			.toString(16)
-			.padStart(2, "0");
-	return `#${part(16)}${part(8)}${part(0)}`;
+	const part = (shift: number) => Math.round(((value >> shift) & 255) * share);
+	return `rgb(${part(16)} ${part(8)} ${part(0)})`;
 }

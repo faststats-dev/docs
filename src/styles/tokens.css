@@ -48,6 +48,7 @@
 	--frame: #dcdad6;
 	--ink: #1a0a05;
 	--window: #fffaf3;
+	--window-line: #eadbcb;
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
 	--card: #faf8f5;
@@ -96,6 +97,7 @@
 	--frame: #333130;
 	--ink: #5a4136;
 	--window: #170d09;
+	--window-line: #3d2a21;
 	--background: oklch(0.16 0 0);
 	--foreground: oklch(0.985 0 0);
 	--card: #171412;

@@ -1,5 +1,5 @@
 import { PixelCanvas } from "@/components/pixel/pixel-canvas";
-import { paintWordmark, wordmarkRatio } from "@/lib/pixel/scenes";
+import { paintWordmark, wordmarkRatio } from "@/lib/pixel/scenes/wordmark";
 
 const links = [
 	{ label: "FastStats", href: "https://faststats.dev" },
@@ -29,13 +29,11 @@ export function SiteFooter() {
 				))}
 			</nav>
 			<div className="mx-auto w-full max-w-6xl px-6 pt-4">
-				<div
-					aria-hidden="true"
-					className="relative w-full overflow-hidden"
+				<PixelCanvas
+					paint={paintWordmark}
+					className="relative z-auto w-full"
 					style={{ aspectRatio: wordmarkRatio }}
-				>
-					<PixelCanvas paint={paintWordmark} />
-				</div>
+				/>
 			</div>
 		</footer>
 	);

@@ -1,6 +1,4 @@
-import { cat } from "./pixel/city";
-import { bolt } from "./pixel/dither";
-import { spritePath, walkingCat } from "./pixel/sprites";
+import { bolt, cat, spritePath, walkingCat } from "./pixel/sprites";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 

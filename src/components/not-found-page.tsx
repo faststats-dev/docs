@@ -2,10 +2,11 @@ import Link from "fumadocs-core/link";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { useSyncExternalStore } from "react";
 import { Home } from "@/components/home";
+import { HeroHeading } from "@/components/home/headings";
 import { SiteFooter } from "@/components/home/site-footer";
 import { PixelCanvas } from "@/components/pixel/pixel-canvas";
 import type { ProviderProps } from "@/components/provider";
-import { paintNight } from "@/lib/pixel/scenes";
+import { paintNight } from "@/lib/pixel/scenes/night";
 
 const focus =
 	"focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
@@ -42,16 +43,11 @@ export function NotFoundPage(provider: ProviderProps) {
 				aria-labelledby="not-found-heading"
 				className="relative isolate -mt-14 h-[max(50rem,100svh)] max-h-[64rem] overflow-hidden bg-[#170a06] pt-28 text-white antialiased sm:h-[max(46rem,100svh)] sm:pt-[calc(3.5rem+min(5rem,8svh))]"
 			>
-				<div className="absolute inset-0 -z-10">
-					<PixelCanvas paint={paintNight} />
-				</div>
+				<PixelCanvas paint={paintNight} />
 				<div className="mx-auto w-full max-w-6xl px-6">
-					<h1
-						id="not-found-heading"
-						className="max-w-[10ch] text-[2.75rem]/[1.02] font-medium tracking-[-0.05em] text-balance sm:text-7xl/[0.98] lg:text-[5.25rem]/[0.96]"
-					>
+					<HeroHeading id="not-found-heading" className="max-w-[10ch]">
 						This book isn’t on the shelf
-					</h1>
+					</HeroHeading>
 					<p className="mt-6 max-w-[34ch] text-lg/7 text-pretty sm:text-xl/7">
 						There’s no page at{" "}
 						<span className="font-medium break-all">

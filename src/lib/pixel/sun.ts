@@ -1,3 +1,7 @@
+/** How far the sun has moved since a scene began, from 0 to 1, slowing down. */
+export const progress = (time: number) =>
+	1 - (1 - Math.min(1, time / 4200)) ** 3;
+
 /**
  * Sixteen slowly turning rays, from -1 to 1. This is `Math.sin(angle * 16 +
  * turn)`, but squaring a point on the unit circle four times multiplies its
@@ -31,7 +35,6 @@ export function sunlight({
 	reach,
 	height,
 	time,
-	sky = 0.9,
 	strength = 1,
 }: {
 	centerX: number;
@@ -41,8 +44,6 @@ export function sunlight({
 	reach: number;
 	height: number;
 	time: number;
-	/** How bright the sky is at the ground, as a place in the palette. */
-	sky?: number;
 	/** How strong the glow is, from 0 to 1. */
 	strength?: number;
 }) {
@@ -52,7 +53,7 @@ export function sunlight({
 		const dy = (y - centerY) * 1.12;
 		const distance = Math.sqrt(dx * dx + dy * dy);
 		if (distance < disc) return 6;
-		const base = (y / height) * sky;
+		const base = (y / height) * 0.9;
 		const glow = 1 - (distance - disc) / reach;
 		if (glow <= 0) return base;
 		return (

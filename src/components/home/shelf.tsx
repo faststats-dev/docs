@@ -1,18 +1,13 @@
 import Link from "fumadocs-core/link";
-import {
-	type CSSProperties,
-	useLayoutEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type CSSProperties, Fragment, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { CatWord } from "@/components/pixel/cat-word";
 import { PixelCanvas } from "@/components/pixel/pixel-canvas";
 import { Sprite } from "@/components/pixel/sprite";
-import type { HomeLink, HomeSection } from "@/lib/home";
-import { cat } from "@/lib/pixel/city";
+import type { HomeSection } from "@/lib/home";
 import { random } from "@/lib/pixel/random";
-import { paintMist } from "@/lib/pixel/scenes";
-import { meow } from "@/lib/pixel/sprites";
+import { paintMist } from "@/lib/pixel/scenes/mist";
+import { cat } from "@/lib/pixel/sprites";
 import { toggleTheme } from "@/lib/toggle-theme";
 
 type Cover = { cover: string; band: string; text: string };
@@ -43,31 +38,64 @@ const covers: Record<string, Cover[]> = {
 	],
 };
 
-/** Room for the title on the spine, in whole pixels of the scene. */
-function sizeOf({ title }: HomeLink, seed: number) {
+/** Sized for the title on the spine, in whole pixels of the scene. */
+function bookStyle({ cover, band, text }: Cover, title: string, seed: number) {
 	const height = title.length * 7.4 + 60 + random(seed + 3) * 36;
 	return {
+		"--cover": cover,
+		"--band": band,
+		"--text": text,
 		width: 28 + Math.floor(random(seed + 9) * 4) * 4,
 		height: Math.round(Math.min(292, Math.max(120, height)) / 4) * 4,
-	};
+	} as CSSProperties;
 }
 
-const coverStyle = (cover: Cover, seed: number, title: HomeLink) => {
-	const { width, height } = sizeOf(title, seed);
-	return {
-		"--cover": cover.cover,
-		"--band": cover.band,
-		"--text": cover.text,
-		width,
-		height,
-	} as CSSProperties;
-};
+/** A book that switches the theme when it is pulled. */
+function Lever() {
+	const [pulled, setPulled] = useState(false);
+	const pull = () => {
+		if (pulled) return;
+		setPulled(true);
+		setTimeout(toggleTheme, 420);
+		setTimeout(() => setPulled(false), 1100);
+	};
+	const title = "Do not pull";
+	const cover = { cover: "#0f0709", band: "#f0b429", text: "#f0b429" };
+	return (
+		<button
+			type="button"
+			tabIndex={-1}
+			onClick={pull}
+			data-pulled={pulled || undefined}
+			className="book book-lever"
+			style={bookStyle(cover, title, 101.5)}
+		>
+			<span>{title}</span>
+		</button>
+	);
+}
 
-const lever: HomeLink = { title: "Do not pull", url: "#" };
-/** Before the second book of the second section, which phones have room for. */
-const LEVER = { section: 1, book: 1 };
+/** The second book of the second section, which phones have room for. */
+const LEVER = "web-analytics-1";
 
-const noStore = () => () => {};
+/** Lets the cat jump to where it is now from where it was. */
+function jump(node: HTMLElement, start: DOMRect) {
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+	const end = node.getBoundingClientRect();
+	const x = start.left - end.left;
+	const y = start.top - end.top;
+	node.animate(
+		[
+			{ translate: `${x}px ${y}px`, easing: "cubic-bezier(0, 0, 0.4, 1)" },
+			{
+				translate: `${x / 2}px ${Math.min(0, y) - 72}px`,
+				easing: "cubic-bezier(0.6, 0, 1, 1)",
+			},
+			{ translate: "0 0" },
+		],
+		520,
+	);
+}
 
 /**
  * The docs as books on one long shelf. A row holds as many as fit, and the
@@ -76,63 +104,27 @@ const noStore = () => () => {};
  */
 export function Shelf({ sections }: { sections: HomeSection[] }) {
 	const shelf = useRef<HTMLDivElement>(null);
+	const catRef = useRef<HTMLButtonElement>(null);
+	/** The book that the cat sits on. */
 	const [perch, setPerch] = useState("platform-1");
 	const [touched, setTouched] = useState(0);
-	const [pulled, setPulled] = useState(false);
-	const from = useRef<DOMRect>(undefined);
-	const catRef = useRef<HTMLButtonElement>(null);
-	const hydrated = useSyncExternalStore(
-		noStore,
-		() => true,
-		() => false,
-	);
 
-	// The cat has moved to another book: let it jump there.
-	useLayoutEffect(() => {
-		const node = catRef.current;
-		const start = from.current;
-		if (!node || !start) return;
-		from.current = undefined;
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		const end = node.getBoundingClientRect();
-		const [x, y] = [start.left - end.left, start.top - end.top];
-		node.animate(
-			[
-				{ translate: `${x}px ${y}px`, easing: "cubic-bezier(0, 0, 0.4, 1)" },
-				{
-					translate: `${x / 2}px ${Math.min(0, y) - 72}px`,
-					easing: "cubic-bezier(0.6, 0, 1, 1)",
-				},
-				{ translate: "0 0" },
-			],
-			520,
-		);
-	}, [perch]);
-
-	const hop = () => {
-		setTouched((count) => count + 1);
+	const touch = () => {
+		setTouched(touched + 1);
 		// Every other touch it stays for the attention.
-		if (touched % 2 === 0) return;
-		const all = [
-			...(shelf.current?.querySelectorAll<HTMLElement>("[data-book]") ?? []),
-		];
-		const fits = all.filter(
+		if (touched % 2 === 0 || !shelf.current || !catRef.current) return;
+		const books = shelf.current.querySelectorAll<HTMLElement>("[data-book]");
+		const inSight = [...books].filter(
 			(book) =>
 				book.dataset.book !== perch &&
 				book.offsetTop + book.offsetHeight <=
 					(book.offsetParent as HTMLElement).offsetHeight,
 		);
-		const next = fits[Math.floor(Math.random() * fits.length)];
-		if (!next?.dataset.book) return;
-		from.current = catRef.current?.getBoundingClientRect();
-		setPerch(next.dataset.book);
-	};
-
-	const pull = () => {
-		if (pulled) return;
-		setPulled(true);
-		setTimeout(toggleTheme, 420);
-		setTimeout(() => setPulled(false), 1100);
+		const next = inSight[Math.floor(Math.random() * inSight.length)];
+		if (!next) return;
+		const start = catRef.current.getBoundingClientRect();
+		flushSync(() => setPerch(next.dataset.book!));
+		jump(catRef.current, start);
 	};
 
 	return (
@@ -144,56 +136,38 @@ export function Shelf({ sections }: { sections: HomeSection[] }) {
 				{sections.map((section, at) => (
 					<div key={section.key} className="shelf-row">
 						{section.books.map((book, index) => {
+							const id = `${section.key}-${index}`;
 							const seed = at * 100 + index;
 							const choices = covers[section.key] ?? covers.platform!;
 							const cover =
 								choices[Math.floor(random(seed + 5) * choices.length)]!;
-							const id = `${section.key}-${index}`;
-							return [
-								at === LEVER.section && index === LEVER.book && (
-									<button
-										key="lever"
-										type="button"
-										tabIndex={-1}
-										onClick={pull}
-										data-pulled={pulled || undefined}
-										className="book book-lever"
-										style={coverStyle(
-											{ cover: "#0f0709", band: "#f0b429", text: "#f0b429" },
-											seed + 0.5,
-											lever,
+							return (
+								<Fragment key={book.url}>
+									{id === LEVER && <Lever />}
+									<div data-book={id} className="book-place">
+										{id === perch && (
+											<button
+												ref={catRef}
+												type="button"
+												tabIndex={-1}
+												onClick={touch}
+												className="shelf-cat"
+											>
+												<Sprite rows={cat} size={4} />
+												<CatWord count={touched} />
+											</button>
 										)}
-									>
-										<span>{lever.title}</span>
-									</button>
-								),
-								<div key={book.url} data-book={id} className="book-place">
-									{perch === id && (
-										<button
-											ref={catRef}
-											type="button"
+										<Link
+											href={book.url}
 											tabIndex={-1}
-											onClick={hop}
-											className="shelf-cat"
+											className="book"
+											style={bookStyle(cover, book.title, seed)}
 										>
-											<Sprite rows={cat} size={4} />
-											{hydrated && touched > 0 && (
-												<span key={touched} className="cat-word">
-													{meow(touched - 1)}
-												</span>
-											)}
-										</button>
-									)}
-									<Link
-										href={book.url}
-										tabIndex={-1}
-										className="book"
-										style={coverStyle(cover, seed, book)}
-									>
-										<span>{book.title}</span>
-									</Link>
-								</div>,
-							];
+											<span>{book.title}</span>
+										</Link>
+									</div>
+								</Fragment>
+							);
 						})}
 					</div>
 				))}
@@ -208,9 +182,10 @@ export function Shelf({ sections }: { sections: HomeSection[] }) {
 					</Link>
 				))}
 			</nav>
-			<div className="relative h-20 overflow-hidden bg-[#451206] dark:bg-[#0f0709]">
-				<PixelCanvas paint={paintMist} />
-			</div>
+			<PixelCanvas
+				paint={paintMist}
+				className="relative z-auto h-20 bg-[#451206] dark:bg-[#0f0709]"
+			/>
 		</div>
 	);
 }

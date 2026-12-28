@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { CatWord } from "@/components/pixel/cat-word";
 import { Sprite } from "@/components/pixel/sprite";
-import { cat } from "@/lib/pixel/city";
-import { fish, meow, sleepingCat, walkingCat } from "@/lib/pixel/sprites";
+import { cat, fish, sleepingCat, walkingCat } from "@/lib/pixel/sprites";
 
 /** How long the reader may stay in one place before the cat falls asleep. */
 const PATIENCE = 20_000;
@@ -72,11 +72,7 @@ export function TocCat() {
 					className={back ? undefined : "-scale-x-100"}
 				/>
 				{mood === "asleep" && <span className="toc-cat-sleep">z</span>}
-				{touched > 0 && (
-					<span key={touched} className="cat-word">
-						{meow(touched - 1)}
-					</span>
-				)}
+				<CatWord count={touched} />
 			</button>
 			{!eaten && (
 				<span className="text-primary absolute right-0 bottom-1">

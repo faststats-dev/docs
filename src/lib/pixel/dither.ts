@@ -25,17 +25,15 @@ export const packed = (hex: string) => {
 /**
  * Paints a scene in large pixels. `field` gives a place in the palette for
  * each pixel, and fractions are dithered between the two colours around it.
- * `sprites` then draws on top. The field is worked out again for every frame,
- * except in the rows that `still` leaves out. The canvas needs `text-black
- * dark:text-white`, which is how it knows the theme. Returns a stop function.
+ * `sprites` then draws on top. Returns a stop function.
  */
 export function ditherScene(
 	canvas: HTMLCanvasElement,
 	options: {
 		palette: (dark: boolean) => string[];
 		field: (scene: Scene) => (x: number, y: number) => number;
-		/** How many rows from the top only change with the size or the theme. */
-		still?: (scene: Scene) => number;
+		/** Whether the field only changes with the size or the theme. */
+		still?: boolean;
 		sprites?: (context: CanvasRenderingContext2D, scene: Scene) => void;
 		/** The size of a pixel for a scene of this size. */
 		cell?: (width: number, height: number) => number;
@@ -79,7 +77,7 @@ export function ditherScene(
 			pixels = new Uint32Array(image.data.buffer);
 			painted = undefined;
 		}
-		const dark = getComputedStyle(canvas).color === "rgb(255, 255, 255)";
+		const dark = document.documentElement.classList.contains("dark");
 		const scene: Scene = {
 			width,
 			height,
@@ -88,19 +86,20 @@ export function ditherScene(
 			dark,
 			pointer,
 		};
-		const colors = Int32Array.from(options.palette(dark), packed);
-		const field = options.field(scene);
-		const last = colors.length - 1;
-		// Sprites go on the canvas only, so still rows are kept in `pixels`.
-		const top = painted === dark ? (options.still?.(scene) ?? 0) : 0;
-		painted = dark;
-		for (let y = top, at = top * width; y < height; y++) {
-			for (let x = 0; x < width; x++, at++) {
-				const value = Math.min(last, Math.max(0, field(x, y)));
-				// The same as `Math.floor` here, but it stays a small integer.
-				const step = value | 0;
-				const order = ORDER[(y & 7) * 8 + (x & 7)]!;
-				pixels[at] = colors[value - step > order ? step + 1 : step]!;
+		// Sprites go on the canvas only, so a still field stays in `pixels`.
+		if (!options.still || painted !== dark) {
+			painted = dark;
+			const colors = Int32Array.from(options.palette(dark), packed);
+			const field = options.field(scene);
+			const last = colors.length - 1;
+			for (let y = 0, at = 0; y < height; y++) {
+				for (let x = 0; x < width; x++, at++) {
+					const value = Math.min(last, Math.max(0, field(x, y)));
+					// The same as `Math.floor` here, but it stays a small integer.
+					const step = value | 0;
+					const order = ORDER[(y & 7) * 8 + (x & 7)]!;
+					pixels[at] = colors[value - step > order ? step + 1 : step]!;
+				}
 			}
 		}
 		context.putImageData(image, 0, 0);
@@ -153,25 +152,3 @@ export function sprite(
 		}
 	});
 }
-
-/** Keeps colours flat, with dithering only where one turns into the next. */
-export const flat = (value: number) => {
-	const step = Math.floor(value);
-	return step + Math.min(1, Math.max(0, (value - step - 0.5) * 3.2 + 0.5));
-};
-
-/** The brand's bolt, traced from the logo. */
-export const bolt = [
-	".#####...",
-	".#####...",
-	"#####....",
-	"#####....",
-	"#########",
-	"#########",
-	"########.",
-	"....###..",
-	"....###..",
-	"...###...",
-	"...##....",
-	"...#.....",
-];

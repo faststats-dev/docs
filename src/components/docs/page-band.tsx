@@ -1,7 +1,7 @@
 import { flattenTree, type Root } from "fumadocs-core/page-tree";
 import { useMemo } from "react";
 import { PixelCanvas } from "@/components/pixel/pixel-canvas";
-import { paintBand } from "@/lib/pixel/band";
+import { paintBand } from "@/lib/pixel/scenes/band";
 
 /** Where a page stands among the pages of its section. */
 function placeOf(tree: Root, pathname: string) {
@@ -31,12 +31,10 @@ export function PageBand({
 	const place = useMemo(() => placeOf(tree, pathname), [tree, pathname]);
 	return (
 		<section className="page-band" data-section={place.section}>
-			<div className="absolute inset-0 -z-10">
-				<PixelCanvas
-					key={pathname}
-					paint={(canvas) => paintBand(canvas, place)}
-				/>
-			</div>
+			<PixelCanvas
+				key={pathname}
+				paint={(canvas) => paintBand(canvas, place)}
+			/>
 			<h1>{title}</h1>
 		</section>
 	);
