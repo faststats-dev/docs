@@ -1,6 +1,12 @@
-import { drawBuildings, drawMist, drawStars, skyline } from "../city";
-import { ditherScene, sprite } from "../dither";
+import {
+	type Building,
+	drawBuildings,
+	drawMist,
+	drawStars,
+	skyline,
+} from "../city";
 import { random } from "../random";
+import { paintScene } from "../scene";
 import { cat } from "../sprites";
 
 // The city after everyone went to bed, whatever the theme.
@@ -65,11 +71,20 @@ export function paintNight(canvas: HTMLCanvasElement) {
 	// Until when each window that the pointer woke stays lit.
 	const awake = new Map<number, number>();
 
-	return ditherScene(canvas, {
+	let place = plan(0, 0);
+	let behind: Building[] = [];
+	let front: Building[] = [];
+
+	return paintScene(canvas, {
 		palette: () => sky,
-		still: true,
+		layout: ({ width, height }) => {
+			place = plan(width, height);
+			behind = skyline(width, height * 0.2, height * 0.34, 3, 0.7);
+			front = skyline(width, height * 0.13, height * 0.2, 40, 0.7);
+		},
+		pace: "still",
 		field: ({ width, height }) => {
-			const { left, pitch } = plan(width, height);
+			const { left, pitch } = place;
 			const centerX = left + digits.length * 4 * pitch;
 			const centerY = height * 0.95;
 			const reach = Math.max(width * 0.5, height * 0.75);
@@ -78,27 +93,24 @@ export function paintNight(canvas: HTMLCanvasElement) {
 				return Math.max(0, 1 - away / reach) ** 1.25 * 4.2;
 			};
 		},
-		sprites: (context, scene) => {
-			const { width, height, time, dark, pointer } = scene;
-			const { narrow, pitch, towers } = plan(width, height);
+		sprites: (picture, scene) => {
+			const { width, height, time, pointer } = scene;
+			const { narrow, pitch, towers } = place;
 			// None behind the words or the navbar.
 			const words = (x: number, y: number) => narrow || x < 0.62 || y < 0.1;
-			drawStars(context, scene, { count: width / 4, depth: 0.6 }, words);
+			drawStars(picture, scene, { count: width / 4, depth: 0.6 }, words);
 
 			const lit = (seed: number, x: number, y: number) => {
 				const late = random(seed + x * 5 + y * 11) * ASLEEP;
 				return random(seed + x * 3 + y * 7) < (time < late ? 0.4 : 0.03);
 			};
-			const behind = skyline(width, height * 0.2, height * 0.34, 3, 0.7);
-			drawBuildings(context, behind, height, far, lit);
+			drawBuildings(picture, behind, far, lit);
 
 			const pane = pitch - Math.max(1, Math.round(pitch * 0.3));
 			for (const [index, { digit, floors, x, top }] of towers.entries()) {
 				const wide = (COLUMNS + 1) * pitch - pane;
-				context.fillStyle = tower.wall;
-				context.fillRect(x, top, wide, height - top);
-				context.fillStyle = tower.edge;
-				context.fillRect(x, top, wide, 1);
+				picture.rect(x, top, wide, height - top, tower.wall);
+				picture.rect(x, top, wide, 1, tower.edge);
 				for (let floor = 0; floor < floors; floor++) {
 					for (let column = 0; column < COLUMNS; column++) {
 						const id = index * 1000 + floor * 10 + column;
@@ -117,8 +129,7 @@ export function paintNight(canvas: HTMLCanvasElement) {
 							digit[floor]?.[column - 1] === "#" ||
 							time < random(id + 7) * ASLEEP ||
 							time < (awake.get(id) ?? 0);
-						context.fillStyle = isLit ? lamp : glass;
-						context.fillRect(wx, wy, pane, pane);
+						picture.rect(wx, wy, pane, pane, isLit ? lamp : glass);
 					}
 				}
 			}
@@ -126,18 +137,15 @@ export function paintNight(canvas: HTMLCanvasElement) {
 			// An antenna on the tallest tower, and a cat that is up as well.
 			const [, tallest, last] = towers;
 			const antenna = tallest!.x + Math.floor(COLUMNS * pitch * 0.7);
-			context.fillStyle = tower.wall;
-			context.fillRect(antenna, tallest!.top - 12, 1, 12);
+			picture.rect(antenna, tallest!.top - 12, 1, 12, tower.wall);
 			if (time % 2400 < 1200) {
-				context.fillStyle = "#f9661a";
-				context.fillRect(antenna, tallest!.top - 13, 1, 1);
+				picture.rect(antenna, tallest!.top - 13, 1, 1, "#f9661a");
 			}
 			const catX = last!.x + Math.floor(COLUMNS * pitch * 0.45);
-			sprite(context, cat, catX, last!.top - cat.length, tower.wall);
+			picture.sprite(cat, catX, last!.top - cat.length, tower.wall);
 
-			const front = skyline(width, height * 0.13, height * 0.2, 40, 0.7);
-			drawBuildings(context, front, height, near, lit);
-			drawMist(context, scene, dark ? "#0d0d0d" : "#ffffff");
+			drawBuildings(picture, front, near, lit);
+			drawMist(picture, scene);
 		},
 	});
 }

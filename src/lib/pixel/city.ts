@@ -1,7 +1,8 @@
-import { ORDER, packed, type Scene } from "./dither";
+import type { Picture } from "./picture";
 import { random } from "./random";
+import type { Scene } from "./scene";
 
-type Building = {
+export type Building = {
 	x: number;
 	width: number;
 	height: number;
@@ -33,28 +34,25 @@ export function skyline(
 	return buildings;
 }
 
-/** Draws buildings on the ground of a scene, with the windows that are `lit`. */
+/** Draws buildings down to the bottom, with the windows that are `lit`. */
 export function drawBuildings(
-	context: CanvasRenderingContext2D,
+	picture: Picture,
 	buildings: Building[],
-	ground: number,
 	{ wall, edge, lamp }: { wall: string; edge: string; lamp: string },
 	lit: (seed: number, x: number, y: number) => boolean,
 ) {
+	const ground = picture.height;
 	for (const { x, width, height, seed } of buildings) {
 		const top = ground - height;
-		context.fillStyle = wall;
-		context.fillRect(x, top, width, height);
+		picture.rect(x, top, width, height, wall);
 		// Some have an antenna.
 		if (random(seed + 1) > 0.6) {
-			context.fillRect(x + Math.floor(width / 3), top - 6, 1, 6);
+			picture.rect(x + Math.floor(width / 3), top - 6, 1, 6, wall);
 		}
-		context.fillStyle = edge;
-		context.fillRect(x, top, width, 1);
-		context.fillStyle = lamp;
+		picture.rect(x, top, width, 1, edge);
 		for (let wy = top + 4; wy < ground; wy += 5) {
 			for (let wx = x + 3; wx < x + width - 3; wx += 4) {
-				if (lit(seed, wx, wy)) context.fillRect(wx, wy, 2, 2);
+				if (lit(seed, wx, wy)) picture.rect(wx, wy, 2, 2, lamp);
 			}
 		}
 	}
@@ -62,54 +60,28 @@ export function drawBuildings(
 
 /** Draws twinkling stars, except where `hidden` says so, in shares of the scene. */
 export function drawStars(
-	context: CanvasRenderingContext2D,
+	picture: Picture,
 	{ width, height, time }: Scene,
 	{ count, depth }: { count: number; depth: number },
 	hidden: (x: number, y: number) => boolean,
 ) {
-	context.fillStyle = "#ffe0c0";
 	for (let i = 0; i < count; i++) {
 		if ((time / 900 + random(i + 500) * 9) % 9 < 1) continue;
 		const x = random(i + 200);
 		const y = random(i + 300) ** 1.5 * depth;
 		if (hidden(x, y)) continue;
-		context.globalAlpha = 0.2 + random(i + 400) * 0.5;
-		context.fillRect(Math.floor(x * width), Math.floor(y * height), 1, 1);
+		picture.alpha = 0.2 + random(i + 400) * 0.5;
+		picture.rect(
+			Math.floor(x * width),
+			Math.floor(y * height),
+			1,
+			1,
+			"#ffe0c0",
+		);
 	}
-	context.globalAlpha = 1;
+	picture.alpha = 1;
 }
-
-let mistCanvas: HTMLCanvasElement | undefined;
 
 /** Lets the bottom of a scene dissolve into the page below it. */
-export function drawMist(
-	context: CanvasRenderingContext2D,
-	{ width, height, time }: Scene,
-	color: string,
-) {
-	const deep = Math.round(Math.min(34, height * 0.2));
-	const top = height - deep;
-	// Put on the scene as one picture, as a `fillRect` for every pixel is slow.
-	mistCanvas ??= document.createElement("canvas");
-	mistCanvas.width = width;
-	mistCanvas.height = deep;
-	const layer = mistCanvas.getContext("2d");
-	if (!layer) return;
-	const image = layer.createImageData(width, deep);
-	const pixels = new Uint32Array(image.data.buffer);
-	const ink = packed(color);
-	for (let x = 0; x < width; x++) {
-		const swell =
-			Math.sin(x * 0.043 + time * 0.00016) * 0.13 +
-			Math.sin(x * 0.117 - time * 0.00023) * 0.08 +
-			(random(Math.floor(x / 3) + 600) - 0.5) * 0.12;
-		for (let y = 0; y < deep; y++) {
-			const share = (y / deep) * 1.35 - 0.12 + swell;
-			if (share > ORDER[((top + y) & 7) * 8 + (x & 7)]!) {
-				pixels[y * width + x] = ink;
-			}
-		}
-	}
-	layer.putImageData(image, 0, 0);
-	context.drawImage(mistCanvas, 0, top);
-}
+export const drawMist = (picture: Picture, { time, dark }: Scene) =>
+	picture.mist(time, dark ? "#0d0d0d" : "#ffffff");
