@@ -1,5 +1,6 @@
-# Long enough for a page prefetched on hover to be reused by the click. Hashed
-# files don't get longer: these headers also apply to 404s, so a file missing
-# for a moment during a deploy would stay missing in that browser.
+# Lets a click reuse the prefetched page. After a minute the browser still shows
+# its copy at once, and fetches the new one in the background. Hashed files don't
+# get longer: these headers also apply to 404s, so a file missing for a moment
+# during a deploy would stay missing in that browser.
 /*
-  Cache-Control: public, max-age=60
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
