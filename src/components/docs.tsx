@@ -1,6 +1,6 @@
 import {
+	deserializePageTree,
 	type SerializedPageTree,
-	useFumadocsLoader,
 } from "fumadocs-core/source/client";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { DocsLayout } from "fumadocs-ui/layouts/notebook";
@@ -9,7 +9,7 @@ import {
 	DocsPage,
 	MarkdownCopyButton,
 } from "fumadocs-ui/layouts/notebook/page";
-import { useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
 	DocsSidebarBanner,
 	DocsSidebarFooter,
@@ -18,10 +18,10 @@ import { PageBand } from "@/components/docs/page-band";
 import { TocCat } from "@/components/docs/toc-cat";
 import { Provider, type ProviderProps } from "@/components/provider";
 import { getDocsTabs } from "@/lib/docs-tabs";
+import { keepLayout } from "@/lib/keep-layout";
 import { baseOptions } from "@/lib/layout.shared";
 
-export interface DocsProps extends ProviderProps {
-	tree: SerializedPageTree;
+interface DocsPageData extends Omit<ProviderProps, "children"> {
 	title: string;
 	description?: string;
 	toc: TOCItemType[];
@@ -29,18 +29,40 @@ export interface DocsProps extends ProviderProps {
 	markdownUrl: string;
 }
 
-/** The layout island of docs pages; the page content arrives as `children`. */
+/** Strings, so that `keepLayout` can read those of the next page. */
+export interface DocsProps {
+	/** `DocsPageData` as JSON. */
+	page: string;
+	/** The data of a `SerializedPageTree`. */
+	tree: string;
+}
+
+export function docsProps(
+	page: DocsPageData,
+	tree: SerializedPageTree,
+): DocsProps {
+	return { page: JSON.stringify(page), tree: tree.data };
+}
+
+/**
+ * The layout island of docs pages; the page content arrives as `children`. It
+ * stays when another docs page opens, and only gets that page's props.
+ */
 export function Docs({
-	tree: serializedTree,
-	title,
-	description,
-	toc,
-	full,
-	markdownUrl,
 	children,
-	...provider
-}: DocsProps) {
-	const { tree } = useFumadocsLoader({ tree: serializedTree });
+	...initial
+}: DocsProps & { children?: ReactNode }) {
+	const [props, setProps] = useState<DocsProps>(initial);
+	useEffect(() => keepLayout(setProps), []);
+	const { title, description, toc, full, markdownUrl, ...provider } = useMemo(
+		() => JSON.parse(props.page) as DocsPageData,
+		[props.page],
+	);
+	const tree = useMemo(
+		() =>
+			deserializePageTree({ $fumadocs_loader: "page-tree", data: props.tree }),
+		[props.tree],
+	);
 	const tabs = useMemo(() => getDocsTabs(tree), [tree]);
 
 	return (
@@ -66,7 +88,7 @@ export function Docs({
 						<DocsDescription className="mb-0 max-w-[52ch] flex-1 basis-80 text-pretty">
 							{description}
 						</DocsDescription>
-						<MarkdownCopyButton markdownUrl={markdownUrl} />
+						<MarkdownCopyButton key={markdownUrl} markdownUrl={markdownUrl} />
 					</div>
 					{children}
 				</DocsPage>

@@ -1,7 +1,7 @@
 ---
 import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import { APIPage } from "@/components/api-page";
-import { Docs } from "@/components/docs";
+import { Docs, docsProps } from "@/components/docs";
 import Layout from "@/layouts/Layout.astro";
 import { getOperationProps } from "@/lib/openapi-operation";
 import {
@@ -31,6 +31,17 @@ const tree = await getSidebarTree(page);
 const api = isOpenAPIPage(page) ? page.data : undefined;
 const mdx = isOpenAPIPage(page) ? undefined : await page.data.load();
 const Content = mdx?.body;
+const docs = docsProps(
+	{
+		...provider,
+		title,
+		description: page.data.description,
+		toc: api?.toc ?? mdx?.toc ?? [],
+		full: api ? true : page.data.full,
+		markdownUrl: getPageMarkdownUrl(page),
+	},
+	tree,
+);
 ---
 
 <Layout
@@ -39,17 +50,12 @@ const Content = mdx?.body;
 	description={page.data.description}
 	image={getPageImageUrl(page)}
 >
-	<Docs
-		client:load
-		{...provider}
-		tree={tree}
-		title={title}
-		description={page.data.description}
-		toc={api?.toc ?? mdx?.toc ?? []}
-		full={api ? true : page.data.full}
-		markdownUrl={getPageMarkdownUrl(page)}
-	>
-		{api && <APIPage client:load {...provider} page={getOperationProps(api)} />}
-		{Content && <Content {...provider} />}
+	<Docs client:load {...docs}>
+		<div class="contents" data-page-content>
+			{api && (
+				<APIPage client:load {...provider} page={getOperationProps(api)} />
+			)}
+			{Content && <Content {...provider} />}
+		</div>
 	</Docs>
 </Layout>

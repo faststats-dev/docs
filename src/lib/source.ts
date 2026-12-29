@@ -87,19 +87,43 @@ const sectionOf = (page: Item) => page.url.split("/")[1] ?? "";
 /** `configuration.mdx` for `java/configuration.mdx`, the same in every section. */
 const pathInSection = (page: Item) => page.$ref?.split("/").slice(1).join("/");
 
+/**
+ * Leaves out what the browser has no use for: the ids of pages, and the file of
+ * those that no other section has too, as only its tab looks for it.
+ */
+function slim(node: Node, shared: Set<string | undefined>): Node {
+	if (node.type === "separator") return node;
+	if (node.type === "folder") {
+		return {
+			...node,
+			index: node.index && (slim(node.index, shared) as Item),
+			children: node.children.map((child) => slim(child, shared)),
+		};
+	}
+	const { $id: _, $ref, ...page } = node;
+	return shared.has(pathInSection(node)) ? { ...page, $ref } : page;
+}
+
 function buildSidebarTree(section: string) {
 	const tree = source.getPageTree();
-	const paths = new Set(
-		flattenTree(tree.children)
-			.filter((page) => sectionOf(page) === section)
-			.map(pathInSection),
-	);
+	const pages = flattenTree(tree.children);
+	const pathsOf = (own: boolean) =>
+		new Set(
+			pages
+				.filter((page) => (sectionOf(page) === section) === own)
+				.map(pathInSection),
+		);
+	const paths = pathsOf(true);
+	const otherPaths = pathsOf(false);
 	return source.serializePageTree({
 		...tree,
+		// Fumadocs only takes a new tree if this differs from the last one's.
+		$id: section,
 		children: tree.children.map((node) => {
 			if (node.type !== "folder") return rename(node);
 			const [first, ...others] = flattenTree([node]);
-			if (!first || sectionOf(first) === section) return rename(node);
+			if (!first || sectionOf(first) === section)
+				return slim(rename(node), otherPaths);
 			const matches = others.filter(
 				(page) => page.$ref && paths.has(pathInSection(page)),
 			);
