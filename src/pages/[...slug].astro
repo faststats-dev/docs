@@ -3,6 +3,7 @@ import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import { APIPage } from "@/components/api-page";
 import { Docs } from "@/components/docs";
 import Layout from "@/layouts/Layout.astro";
+import { getOperationProps } from "@/lib/openapi-operation";
 import {
 	getPageImageUrl,
 	getPageMarkdownUrl,
@@ -48,9 +49,7 @@ const Content = mdx?.body;
 		full={api ? true : page.data.full}
 		markdownUrl={getPageMarkdownUrl(page)}
 	>
-		{api && (
-			<APIPage client:load {...provider} page={api.getOpenAPIPageProps()} />
-		)}
+		{api && <APIPage client:load {...provider} page={getOperationProps(api)} />}
 		{Content && <Content {...provider} />}
 	</Docs>
 </Layout>
