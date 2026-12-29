@@ -2,6 +2,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "./tokens.css";
+@import "./pixel.css";
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
 @import "fumadocs-openapi/css/preset.css";
@@ -11,9 +12,13 @@
 }
 
 #nd-sidebar {
-	background: color-mix(in oklch, var(--background) 90%, var(--muted));
-	border-right: 1px solid var(--border);
-	font-family: var(--font-mono);
+	border-right: 0;
+	background: var(--background);
+	background:
+		repeating-linear-gradient(var(--frame) 0 6px, transparent 6px 12px) right /
+			1px 100% no-repeat,
+		var(--background);
+	font-size: 0.875rem;
 }
 
 #nd-sidebar [data-search-full] {
@@ -24,23 +29,23 @@
 	display: none;
 }
 
-#nd-subnav,
-#nd-toc {
-	font-family: var(--font-mono);
-}
-
-#nd-page > h1 {
-	font-family: var(--font-mono);
-	font-size: 1.875rem;
+#nd-sidebar a[data-active="true"] {
+	background: var(--accent);
+	box-shadow: inset 4px 0 0 var(--primary);
+	color: var(--accent-foreground);
 	font-weight: 500;
-	letter-spacing: -0.025em;
-	line-height: 1.2;
 }
 
-@media (min-width: 768px) {
-	#nd-page > h1 {
-		font-size: 2.25rem;
-	}
+/* One line for every page, however long an API operation's name is. */
+#nd-sidebar .fd-page-tree-item-name {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#nd-toc {
+	font-size: 0.9375rem;
 }
 
 #nd-page > p {
@@ -60,19 +65,19 @@
 #nd-page .prose > :is(h1, h2, h3, h4) {
 	font-family: var(--font-sans);
 	font-weight: 500;
-	line-height: 1.35;
-	letter-spacing: -0.02em;
+	line-height: 1.2;
+	letter-spacing: -0.03em;
 	color: var(--foreground);
 }
 
 #nd-page .prose > :is(h1, h2) {
-	margin-top: 2.75rem;
-	font-size: 1.375rem;
+	margin-top: 3.5rem;
+	font-size: 1.75rem;
 }
 
 #nd-page .prose > h3 {
-	margin-top: 2rem;
-	font-size: 1.125rem;
+	margin-top: 2.25rem;
+	font-size: 1.25rem;
 }
 
 #nd-page .prose > h4 {

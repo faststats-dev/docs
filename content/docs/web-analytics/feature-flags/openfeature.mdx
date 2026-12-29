@@ -12,13 +12,12 @@ use.
 <Callout>
 	Already using `@faststats/web` or `@faststats/react` in the browser? The
 	[built-in SDK](/web-analytics/feature-flags) shares the visitor and session
-	with analytics and records exposures only for flags you read.
+	with analytics.
 </Callout>
 
 ## Authentication
 
-Both providers take a `token`: the project's public token, or a FastStats API
-key scoped to the project with the `featureFlagEvaluation:evaluate` permission.
+Both providers take a `siteKey`: your site key, or a FastStats API key scoped to the project with the `featureFlagEvaluation:evaluate` permission.
 Only use an API key on the server.
 
 ## Server
@@ -32,7 +31,7 @@ import { FastStatsProvider } from "@faststats/openfeature/server";
 import { OpenFeature } from "@openfeature/server-sdk";
 
 await OpenFeature.setProviderAndWait(
-	new FastStatsProvider({ token: process.env.FASTSTATS_FLAGS_TOKEN! }),
+	new FastStatsProvider({ siteKey: process.env.FASTSTATS_SITE_KEY! }),
 );
 
 const client = OpenFeature.getClient();
@@ -65,7 +64,7 @@ import { OpenFeature } from "@openfeature/web-sdk";
 await OpenFeature.setContext({ targetingKey: visitorId, plan: "pro" });
 await OpenFeature.setProviderAndWait(
 	new FastStatsProvider({
-		token: "your_project_token",
+		siteKey: "your_site_key",
 		flags: ["new-checkout", "max-uploads"],
 	}),
 );
@@ -77,11 +76,9 @@ const newCheckout = client.getBooleanValue("new-checkout", false);
 Flags load once, and again whenever the context changes, then resolve from
 memory. Browser, OS, device, and country come from the visitor's own request.
 
-<Callout type="warning">
-	The web provider records every flag it loads as an exposure, whether or not
-	the app reads it. List the keys your app uses in `flags`, or every flag in the
-	project is loaded and counted.
-</Callout>
+A flag counts as an exposure the first time your app reads it for a visitor, not
+when it loads. In a project with many flags, list the keys your app uses in
+`flags` to load only those.
 
 ## Evaluation Context
 
@@ -114,13 +111,14 @@ details.flagMetadata.reason; // FastStats reason, such as "rule_match"
 | `fallthrough`         | `DEFAULT`          |
 | `disabled`            | `DISABLED`         |
 | `prerequisite_failed` | `DISABLED`         |
+| `no_bucket_key`       | `DISABLED`         |
 
 ## Options
 
 | Option      | Type           | Default                       | Description                             |
 | ----------- | -------------- | ----------------------------- | --------------------------------------- |
-| `token`     | `string`       | required                      | Project token or API key                |
-| `endpoint`  | `string`       | `https://flags.faststats.dev` | Base URL of the flags service           |
+| `siteKey`   | `string`       | required                      | Site key, or an API key on the server   |
+| `baseUrl`   | `string`       | `https://flags.faststats.dev` | Base URL of the flags service           |
 | `timeoutMs` | `number`       | `3000`                        | Aborts a slower request                 |
 | `flags`     | `string[]`     | all flags                     | Web only: the flag keys to load         |
 | `fetch`     | `typeof fetch` | global `fetch`                | A `fetch` implementation to use instead |

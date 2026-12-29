@@ -1,0 +1,388 @@
+---
+title: 0.16 to 0.17
+description: Upgrade the FastStats Web SDK from 0.16.x to 0.17.0, one package at a time
+---
+
+Most of this upgrade is renaming, and TypeScript points out most of it. Read
+[what fails silently](#check-these-by-hand) first, then only the sections for
+the packages you use:
+
+| You use                                          | Read                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| React or plain JavaScript                        | [Web SDK](#web-sdk)                                           |
+| Nuxt                                             | [Web SDK](#web-sdk) and [Nuxt](#nuxt)                         |
+| `@faststats/sourcemap-uploader-plugin`           | [Source Maps](#source-maps), always together with the web SDK |
+| `@faststats/nitro`                               | [Nitro Server Errors](#nitro-server-errors)                   |
+| `@faststats/flags-sdk`, `@faststats/openfeature` | [Flags SDK and OpenFeature](#flags-sdk-and-openfeature)       |
+
+## Update the Packages
+
+All packages now share one version, so the sourcemap plugin goes from 0.5
+straight to 0.17. Update every FastStats package you have at the same time.
+
+<Tabs items={["React", "Nuxt", "JavaScript"]}>
+	<Tab value="React">
+
+```npm
+npm install @faststats/react@0.17
+```
+
+    </Tab>
+    <Tab value="Nuxt">
+
+```npm
+npm install @faststats/nuxt@0.17
+```
+
+    </Tab>
+    <Tab value="JavaScript">
+
+```npm
+npm install @faststats/web@0.17
+```
+
+    </Tab>
+
+</Tabs>
+
+Do the same for `@faststats/web`, `@faststats/nitro`, `@faststats/flags-sdk`,
+`@faststats/openfeature`, and `@faststats/sourcemap-uploader-plugin` if they are
+in your `package.json`.
+
+## Find What to Change
+
+Run your type check, then search your repository for the old names. Some results
+may be your own code, such as a `logout()` function:
+
+```bash
+git grep -nE 'reportError|logout\(|useLogout|ConsentMode|useOpt(In|Out)|[^a-zA-Z ]anonymous|cookieless.*true|setOnce|SetTraitsOptions|new WebAnalytics|pageview\(|getExternalId|SessionReplayExtensionOptions|FaststatsNitro|errorEndpoint|authToken|fetchImpl|globalKey|SOURCEMAPS_BUILD|/v1/replay([^s]|$)|FASTSTATS_((API_|FLAGS_)?TOKEN|FLAGS_ENDPOINT|ERROR_|SESSION_ID)'
+```
+
+It does not search files Git ignores, such as `.env`, or the variables in your
+hosting settings.
+
+If you use a coding agent, you can give it this prompt instead:
+
+```text
+Read https://docs.faststats.dev/web-analytics/migrations/v0-17.md and upgrade
+this project from FastStats 0.16 to 0.17. Only apply the sections for packages
+we use. Tell me which environment variables and proxy rules I have to change
+myself, and ask me before you choose a cookieless mode.
+```
+
+## Check These by Hand
+
+These do not fail the build, so check them even if your types pass:
+
+| If you use                                         | And change nothing                                | Fix                                                                |
+| -------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `FASTSTATS_TOKEN` or another old variable          | Nitro reports no errors, and the Flags SDK throws | [Nitro](#nitro-server-errors), [Flags](#flags-sdk-and-openfeature) |
+| The sourcemap plugin                               | Stack traces stay minified                        | [Source Maps](#source-maps)                                        |
+| A proxy in front of the collector                  | Events and replays may not arrive                 | [Proxy Paths](#proxy-paths)                                        |
+| `"anonymous"` consent, in JavaScript or a variable | Nobody is tracked until they accept               | [Consent](#consent)                                                |
+| `"denied"` while waiting for an answer             | Every ID the SDK stored is deleted                | [Consent](#consent)                                                |
+| `{ mode: "setOnce" }`, in JavaScript               | Traits you meant to keep are overwritten          | [Renamed Functions](#renamed-functions)                            |
+
+## Web SDK
+
+This applies to React, Nuxt, and plain JavaScript.
+
+### Renamed Functions
+
+| 0.16                                | 0.17                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `logout()`                          | `reset()`                                                                |
+| `logout(false)`                     | `reset({ keepAnonymousId: true })`                                       |
+| `reportError(error)`                | `captureException(error)`                                                |
+| `setTraits(t, { mode: "setOnce" })` | `setTraitsOnce(t)`                                                       |
+| `pageview(properties)`              | [`setPageProperties(properties)`](/web-analytics/events#page-properties) |
+| `setConsentMode(mode)`              | [`setConsent(consent)`](#consent)                                        |
+| `new WebAnalytics(options)`         | `createClient(options)`                                                  |
+| `client.getExternalId()`            | `client.getUserId()`                                                     |
+
+Client methods, such as `client.logout()`, are renamed the same way. A few also
+behave differently:
+
+- `captureException` accepts any thrown value, and
+  [options](/web-analytics/error-tracking#report-errors-by-hand) that say where
+  the error came from. It needs the `errorTracking()` extension and logs a
+  warning without it.
+- `setPageProperties` adds to the page's automatic pageview instead of sending
+  one. It does nothing once that pageview is sent.
+- `getUserId` returns `undefined` before `identify()`, not an empty string.
+
+React hooks:
+
+| 0.16                                            | 0.17                       |
+| ----------------------------------------------- | -------------------------- |
+| `useLogout()`                                   | `useReset()`               |
+| `useSetTraits()` with `{ mode: "setOnce" }`     | `useSetTraitsOnce()`       |
+| `useConsentMode()`, `useOptIn()`, `useOptOut()` | [`useConsent()`](#consent) |
+
+Types:
+
+| 0.16                            | 0.17                               |
+| ------------------------------- | ---------------------------------- |
+| `ConsentMode`                   | `Consent`                          |
+| `SessionReplayExtensionOptions` | `SessionReplayOptions`             |
+| `SetTraitsOptions`              | Removed                            |
+| `WebAnalytics`                  | Still exported, but only as a type |
+
+### Consent
+
+One option became two. `consent` is now only the visitor's answer, and
+`cookieless` decides when to track without storing identifiers.
+
+| 0.16                   | 0.17                                               |
+| ---------------------- | -------------------------------------------------- |
+| `consent: "anonymous"` | `consent: "pending"`, `cookieless: "untilGranted"` |
+| `cookieless: true`     | `cookieless: "always"`                             |
+
+`consent: "granted"` and `consent: "denied"` keep their names. Use `"pending"`,
+not `"denied"`, while you wait for an answer: `"denied"` now deletes every ID the
+SDK stored.
+
+In React:
+
+```tsx title="app/layout.tsx"
+<Analytics
+	siteKey="your_site_key"
+	consent="anonymous" // [!code --]
+	consent="pending" // [!code ++]
+	cookieless="untilGranted" // [!code ++]
+/>
+```
+
+```tsx title="components/cookie-banner.tsx"
+import { useOptIn, useOptOut } from "@faststats/react"; // [!code --]
+import { useConsent } from "@faststats/react"; // [!code ++]
+
+export function CookieBanner() {
+	const optIn = useOptIn(); // [!code --]
+	const optOut = useOptOut(); // [!code --]
+	const [consent, setConsent] = useConsent(); // [!code ++]
+	const optIn = () => setConsent("granted"); // [!code ++]
+	const optOut = () => setConsent("denied"); // [!code ++]
+
+	return (
+		<>
+			<button onClick={optIn}>Accept</button>
+			<button onClick={optOut}>Decline</button>
+		</>
+	);
+}
+```
+
+<Callout type="warning" title="Visitors who decline">
+	In 0.16, declining stopped all tracking. With `cookieless: "untilGranted"`,
+	visitors who decline are still counted without stored identifiers. To send
+	nothing after they decline, keep the default `cookieless: "never"`, which also
+	sends nothing before they answer.
+</Callout>
+
+See [Consent and Cookieless](/web-analytics/consent#cookieless-mode) for every
+combination. In untyped code, `cookieless: true` still works and means
+`"always"`.
+
+### Extension Options
+
+`errorTracking()` no longer takes options, and `sessionReplay()` lost its
+internal tuning options. Delete them; there is nothing to replace them with.
+
+| Extension         | Removed options                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errorTracking()` | `flushInterval`, `maxQueueSize`                                                                                                                            |
+| `sessionReplay()` | `flushInterval`, `maxEvents`, `maxBatchSizeBytes`, `maxLowLatencyBatchSizeBytes`, `maxPendingBatches`, `maxQueueSizeBytes`, `compress`, `mutationThrottle` |
+
+With `maskAllInputs: false`, `maskInputOptions` now adds to the types masked by
+default instead of replacing them. Passwords, emails, and phone numbers stay
+masked unless you set their type to `false`.
+
+For browser [feature flags](/web-analytics/feature-flags), rename the `endpoint`
+option of `featureFlags()` to `baseUrl`.
+
+### Proxy Paths
+
+Skip this unless you set `baseUrl` to your own proxy. Two paths changed:
+
+| Data            | 0.16         | 0.17          |
+| --------------- | ------------ | ------------- |
+| Events          | `/v1/web`    | `/v1/events`  |
+| Session replays | `/v1/replay` | `/v1/replays` |
+
+Keep forwarding `/v1/web`, which still receives error reports. See
+[Delivery](/web-analytics/events#delivery) for the full list of paths.
+
+### Trackers and Custom Extensions
+
+Skip this unless you created trackers yourself or wrote your own extension.
+
+The default exports `ErrorTracker`, `ReplayTracker`, and `WebVitalsTracker` are
+gone, along with their option types. Pass the extensions to the client instead:
+
+```ts
+import { init } from "@faststats/web";
+import { errorTracking } from "@faststats/web/error";
+import { sessionReplay } from "@faststats/web/replay";
+import { webVitals } from "@faststats/web/web-vitals";
+
+init({
+	siteKey: "your_site_key",
+	extensions: [errorTracking(), webVitals(), sessionReplay()],
+});
+```
+
+In a [custom extension](/web-analytics/configuration#custom-extensions):
+
+- The `error` hook receives `{ error, mechanism, handled, ... }`. `error` is
+  whatever was thrown, so check `instanceof Error` before you read its `name` or
+  `message`.
+- The `consentChange` hook only fires when consent changes whether identifiers
+  are stored.
+
+## Nuxt
+
+Apply the [Web SDK](#web-sdk) changes first. In `nuxt.config.ts`,
+`extensions.errorTracking` is now only a boolean:
+
+```ts title="nuxt.config.ts"
+export default defineNuxtConfig({
+	modules: ["@faststats/nuxt"],
+	faststats: {
+		siteKey: "your_site_key",
+		extensions: {
+			errorTracking: { maxQueueSize: 50 }, // [!code --]
+			errorTracking: true, // [!code ++]
+		},
+	},
+});
+```
+
+`$faststats` is now typed as possibly `undefined`, because it is on the server
+and without a site key. Import the functions from `@faststats/nuxt/client`
+instead, or call it with `?.`:
+
+```ts
+const { $faststats } = useNuxtApp(); // [!code --]
+$faststats.track("purchase", { plan: "pro" }); // [!code --]
+import { track } from "@faststats/nuxt/client"; // [!code ++]
+
+track("purchase", { plan: "pro" }); // [!code ++]
+```
+
+If you set consent through environment variables, change those too:
+
+```bash title=".env"
+NUXT_PUBLIC_FASTSTATS_CONSENT=anonymous # [!code --]
+NUXT_PUBLIC_FASTSTATS_CONSENT=pending # [!code ++]
+NUXT_PUBLIC_FASTSTATS_COOKIELESS=untilGranted # [!code ++]
+```
+
+## Source Maps
+
+Upgrade the plugin and the web SDK together. They find each other through a
+global that is now called `__FASTSTATS_BUILD__` instead of
+`__SOURCEMAPS_BUILD__`, so with mixed versions, errors do not match their source
+maps. If your own code reads that global, rename it there too.
+
+| 0.16 option (plugin 0.5) | 0.17 option                     |
+| ------------------------ | ------------------------------- |
+| `authToken`              | `apiKey`                        |
+| `endpoint`               | `baseUrl`, without `/v0/upload` |
+| `fetchImpl`              | `fetch`                         |
+| `globalKey`              | Removed                         |
+
+```ts title="vite.config.ts"
+sourcemapsPlugin({
+	authToken: process.env.FASTSTATS_SOURCEMAP_KEY, // [!code --]
+	apiKey: process.env.FASTSTATS_SOURCEMAP_KEY, // [!code ++]
+});
+```
+
+## Nitro Server Errors
+
+Rename the environment variables everywhere your app is deployed. The values
+stay the same, except that the address no longer has a path:
+
+```bash title=".env"
+FASTSTATS_TOKEN=your_site_key # [!code --]
+FASTSTATS_ERROR_ENDPOINT=https://stats.example.com/v1/error # [!code --]
+FASTSTATS_SITE_KEY=your_site_key # [!code ++]
+FASTSTATS_BASE_URL=https://stats.example.com # [!code ++]
+```
+
+`FASTSTATS_API_TOKEN` is also `FASTSTATS_SITE_KEY` now. If you create the plugin
+yourself, rename the function and its options as well:
+
+| 0.16                             | 0.17                             |
+| -------------------------------- | -------------------------------- |
+| `createFaststatsNitroPluginV2()` | `createFastStatsNitroPluginV2()` |
+| `createFaststatsNitroPluginV3()` | `createFastStatsNitroPluginV3()` |
+| `token`                          | `siteKey`                        |
+| `errorEndpoint`                  | `baseUrl`, without `/v1/error`   |
+
+Delete the options `sessionId`, `pluginId`, `flushIntervalMs`, `maxBatchHashes`,
+`circuitBreakerFailures`, and `circuitBreakerPauseMs`, and the variables
+`FASTSTATS_SESSION_ID`, `FASTSTATS_ERROR_FLUSH_MS`, `FASTSTATS_ERROR_MAX_HASHES`,
+`FASTSTATS_ERROR_CIRCUIT_FAILS`, and `FASTSTATS_ERROR_CIRCUIT_PAUSE_MS`. They no
+longer do anything.
+
+## Flags SDK and OpenFeature
+
+In both packages, `token` is now `siteKey` and `endpoint` is `baseUrl`. The Flags
+SDK also reads new environment variables:
+
+| 0.16                                       | 0.17                       |
+| ------------------------------------------ | -------------------------- |
+| `FASTSTATS_FLAGS_TOKEN`, `FASTSTATS_TOKEN` | `FASTSTATS_SITE_KEY`       |
+| `FASTSTATS_FLAGS_ENDPOINT`                 | `FASTSTATS_FLAGS_BASE_URL` |
+
+Nitro reads `FASTSTATS_SITE_KEY` too. If your flags used a different key than
+your error reports, pass that key as `siteKey` to `createFastStatsAdapter()`.
+
+## Verify the Upgrade
+
+1. Run your type check and the [search](#find-what-to-change) again. Only your
+   own code should be left.
+2. Open your site with the browser's network tab. A few moments after the page
+   loads, a request to `/v1/events` succeeds. If there is none, check
+   [consent](#consent) first, then your [proxy](#proxy-paths).
+3. If you use Nitro, throw an error in a server route and look for it in your
+   project. If the server logs `FASTSTATS_SITE_KEY is missing`, the
+   [variable](#nitro-server-errors) was not renamed there.
+4. If you upload source maps, make a production build and check that a new
+   browser error shows your original code.
+
+Some numbers change even when everything is set up correctly:
+
+- **OpenFeature exposures** drop, because the web provider records one when your
+  app first reads a flag, not for every flag it loads.
+- **Nitro errors** drop, because 404s and other 4xx errors your app throws on
+  purpose are no longer reported.
+- **Property names** with dots are now sent with underscores, so `cart.total`
+  becomes `cart_total`. Update charts that use them.
+- **`track("pageview")`** calls, which 0.16 ignored, are now sent as a custom
+  event. Remove them if you do not want it.
+
+## New in 0.17
+
+None of this is needed to upgrade.
+
+- **[Click signals](/web-analytics/click-signals)** report rage, dead, slow,
+  error, and disabled clicks, and where in the element each click landed.
+- **[CSP violations](/web-analytics/csp-violations)** report what your Content
+  Security Policy blocks.
+- **[React error boundaries](/web-analytics/error-tracking#react-error-boundaries)**:
+  `ErrorBoundary` and `reactErrorHandlers()` report render errors with their
+  component stack.
+- **Functions outside components**: `track()`, `identify()`, and others are
+  exported from `@faststats/react` and `@faststats/nuxt/client`. Remove
+  `@faststats/web` if you only installed it for them.
+- **[Early calls](/web-analytics/javascript#early-calls)**: up to 20 calls made
+  before `init()` are kept instead of ignored.
+- **[Reliable delivery](/web-analytics/events#delivery)**: events are batched,
+  retried, and kept for the tab's next page. `flush()` sends them right away.
+- **Richer errors**: reports include how the error was caught and up to three
+  levels of `cause`, and errors captured before `init()` are kept.
+- **[Custom extensions](/web-analytics/configuration#custom-extensions)** can
+  send events and signals.

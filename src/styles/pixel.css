@@ -1,0 +1,399 @@
+/* The marketing site's drawing style: large pixels, dashed lines, ink windows. */
+
+.dither {
+	max-width: none;
+	image-rendering: pixelated;
+}
+
+.frame-line-top::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 1px;
+	background: repeating-linear-gradient(
+		90deg,
+		var(--frame) 0 6px,
+		transparent 6px 12px
+	);
+}
+
+@layer components {
+	.pixel-window {
+		margin-top: 2rem;
+		border: 2px solid var(--ink);
+		background: var(--window);
+		color: var(--foreground);
+	}
+}
+
+.pixel-window-bar {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	height: 28px;
+	padding: 0 12px;
+	background: var(--ink);
+}
+
+.pixel-window-bar i {
+	width: 8px;
+	height: 8px;
+	background: #6b3a26;
+}
+
+.pixel-window-bar i:first-child {
+	background: #f9661a;
+}
+
+/* Pages that open on a scene: the navbar is white words on its sky. */
+.sky-page {
+	--sky-bar: #b93203;
+}
+
+.dark .sky-page {
+	--sky-bar: #0a0910;
+}
+
+.sky-page[data-night] {
+	--sky-bar: #170a06;
+}
+
+.sky-page > #nd-nav {
+	--fd-layout-width: 72rem;
+	--sky-veil: rgb(255 255 255 / 0.16);
+	--color-fd-foreground: #ffffff;
+	--color-fd-muted-foreground: #ffffff;
+	--color-fd-accent: var(--sky-veil);
+	--color-fd-accent-foreground: #ffffff;
+	--color-fd-primary: #ffffff;
+	--color-fd-secondary: var(--sky-veil);
+	--color-fd-secondary-foreground: #ffffff;
+	--color-fd-background: var(--sky-veil);
+	--color-fd-border: rgb(255 255 255 / 0.28);
+	--primary: #ffffff;
+	color: #ffffff;
+}
+
+.sky-page > #nd-nav > * > :first-child {
+	padding-inline: 1.5rem;
+}
+
+.sky-page > #nd-nav > * {
+	border-color: transparent;
+	box-shadow: none;
+}
+
+.sky-page > #nd-nav > :not([class*="bg-fd-background"]) {
+	backdrop-filter: none;
+}
+
+.sky-page > #nd-nav > [class*="bg-fd-background"] {
+	background: color-mix(in srgb, var(--sky-bar) 88%, transparent);
+}
+
+.sky-page > #nd-nav a[data-active="true"] {
+	text-decoration: underline;
+	text-underline-offset: 0.35em;
+}
+
+/* The shelf on the home page. Every book is a page. */
+.shelf-row {
+	display: flex;
+	flex: 1 1 0;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	align-content: flex-start;
+	column-gap: 0;
+	min-width: 0;
+	/* Books that don't fit wrap below the board and out of sight. */
+	clip-path: inset(-12rem -4rem 0 -4rem);
+}
+
+/* Makes the first row as high as the shelf. */
+.shelf-row::before {
+	content: "";
+	width: 0;
+	height: 100%;
+}
+
+.book-place {
+	position: relative;
+	transition: translate 140ms steps(3);
+}
+
+.book {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	padding: 24px 0;
+	background:
+		linear-gradient(var(--band) 0 0) 0 12px / 100% 4px no-repeat,
+		linear-gradient(var(--band) 0 0) 0 calc(100% - 12px) / 100% 4px no-repeat,
+		linear-gradient(rgb(255 255 255 / 0.16) 0 0) 0 0 / 100% 4px no-repeat,
+		linear-gradient(90deg, rgb(255 255 255 / 0.1) 4px, transparent 4px),
+		linear-gradient(270deg, rgb(0 0 0 / 0.2) 4px, transparent 4px),
+		var(--cover);
+	color: var(--text);
+}
+
+.book span {
+	overflow: hidden;
+	max-height: 100%;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	writing-mode: vertical-rl;
+}
+
+.book-lever {
+	cursor: pointer;
+	transform-origin: bottom left;
+	transition: rotate 240ms steps(4);
+}
+
+.book-lever[data-pulled] {
+	rotate: 16deg;
+	z-index: 1;
+}
+
+@media (hover: hover) {
+	.book-place:hover {
+		translate: 0 -16px;
+	}
+
+	.book-lever:hover:not([data-pulled]) {
+		rotate: 4deg;
+	}
+}
+
+.shelf-cat {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	z-index: 2;
+	margin-left: -20px;
+	padding: 8px 4px 0;
+	translate: 0 0;
+	color: #1a0a05;
+	cursor: pointer;
+}
+
+.shelf-cat > svg {
+	max-width: none;
+}
+
+/* A black cat would be lost against the night. */
+.dark .shelf-cat {
+	color: #ff8a35;
+}
+
+.cat-word {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 0;
+	padding: 4px 8px;
+	background: #fff6d6;
+	color: #451206;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.25;
+	white-space: nowrap;
+	pointer-events: none;
+	animation: cat-word 1.6s steps(8) forwards;
+}
+
+@keyframes cat-word {
+	0% {
+		opacity: 0;
+		translate: 0 8px;
+	}
+	12%,
+	80% {
+		opacity: 1;
+		translate: 0 0;
+	}
+	100% {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+.shelf-board {
+	border-top: 4px solid #6d1f08;
+	background: #451206;
+}
+
+.dark .shelf-board {
+	border-top-color: #2a1010;
+	background: #0f0709;
+}
+
+.shelf-label {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	min-width: 0;
+	min-height: 48px;
+	color: #ffe2a3;
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.15;
+}
+
+.shelf-label:hover {
+	color: #ffffff;
+	text-decoration: underline;
+	text-underline-offset: 0.3em;
+}
+
+.shelf-label:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: -2px;
+}
+
+@media (max-width: 40rem) {
+	.shelf-label {
+		padding-inline: 4px;
+		font-size: 0.875rem;
+	}
+}
+
+/* A page's title on the sky of its section. */
+.page-band {
+	--sky: #cf3a04;
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	overflow: hidden;
+	min-height: 12.5rem;
+	padding: 2rem 1.5rem 6rem;
+	background: var(--sky);
+	color: #ffffff;
+}
+
+.page-band[data-section="web-analytics"] {
+	--sky: #7a1a3c;
+}
+
+.page-band[data-section="java"] {
+	--sky: #5c2a10;
+}
+
+.page-band[data-section="api"] {
+	--sky: #1a3442;
+}
+
+.dark .page-band {
+	--sky: #0a0910;
+}
+
+.page-band h1 {
+	max-width: 17ch;
+	font-size: 2.25rem;
+	font-weight: 500;
+	line-height: 1.04;
+	letter-spacing: -0.045em;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+
+@media (min-width: 48rem) {
+	.page-band {
+		min-height: 14.5rem;
+		padding: 2.25rem 2.25rem 6rem;
+	}
+
+	.page-band h1 {
+		font-size: 3rem;
+	}
+}
+
+/* Over the table of contents: the cat walks to its fish as the page scrolls. */
+.toc-rail {
+	--read: 0;
+	position: relative;
+	height: 24px;
+	margin-bottom: 1.25rem;
+	background: repeating-linear-gradient(
+			90deg,
+			var(--frame) 0 6px,
+			transparent 6px 12px
+		)
+		bottom / 100% 2px no-repeat;
+}
+
+.toc-cat {
+	position: absolute;
+	bottom: 2px;
+	left: calc(var(--read) * (100% - 24px));
+	padding-top: 8px;
+	cursor: pointer;
+}
+
+.toc-cat .cat-word {
+	bottom: 100%;
+}
+
+.toc-cat-sleep {
+	position: absolute;
+	bottom: 12px;
+	left: 18px;
+	font-size: 0.75rem;
+	line-height: 1;
+	animation: cat-sleep 2.4s steps(6) infinite;
+}
+
+@keyframes cat-sleep {
+	from {
+		opacity: 1;
+		translate: 0 0;
+	}
+	to {
+		opacity: 0;
+		translate: 6px -10px;
+	}
+}
+
+/* Secrets. */
+.stray-cat {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	z-index: 60;
+	color: var(--foreground);
+	pointer-events: none;
+}
+
+.stray-cat svg {
+	width: 40px;
+	height: 28px;
+	scale: -1 1;
+	animation: stray-step 240ms steps(1) infinite;
+}
+
+.stray-cat svg + svg {
+	position: absolute;
+	inset: 0;
+	animation-delay: -120ms;
+}
+
+@keyframes stray-step {
+	50% {
+		visibility: hidden;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.book-place,
+	.book-lever {
+		transition: none;
+	}
+
+	.toc-cat-sleep {
+		animation: none;
+	}
+}

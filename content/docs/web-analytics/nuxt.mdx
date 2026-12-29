@@ -27,22 +27,27 @@ export default defineNuxtConfig({
 			errorTracking: true,
 			webVitals: true,
 			sessionReplay: true,
+			clickSignals: true,
+			cspViolations: true,
 		},
 	},
 });
 ```
 
 The module accepts every core option from the SDK. Extensions are enabled
-through the `extensions` object and are only loaded when you turn them on. With
-`errorTracking` enabled, the module also hooks into the Vue error handler so
-component errors are reported. See
+through the `extensions` object and are only downloaded when you turn them on.
+The client plugin runs in parallel with your other plugins while they load.
+With `errorTracking` enabled, the module also hooks into the Vue error handler
+so component errors are reported with the `vue.error_handler` mechanism; a
+handler you set yourself still runs. See
 [Configuration](/web-analytics/configuration) for the full list.
 
 ## Use Environment Variables
 
-Anything under `faststats` lives in the public runtime config, so you can set it
-through environment variables. The site key maps to
-`NUXT_PUBLIC_FASTSTATS_SITE_KEY`.
+`siteKey`, `baseUrl`, `debug`, `trackHash`, `consent`, and `cookieless` can also
+be set through environment variables, which win over `nuxt.config`. The site key
+maps to `NUXT_PUBLIC_FASTSTATS_SITE_KEY`, `cookieless` to
+`NUXT_PUBLIC_FASTSTATS_COOKIELESS`, and so on.
 
 ```bash title=".env"
 NUXT_PUBLIC_FASTSTATS_SITE_KEY=your_site_key
@@ -51,16 +56,24 @@ NUXT_PUBLIC_FASTSTATS_SITE_KEY=your_site_key
 If the site key is missing the module logs a warning during build and the
 client plugin does not start.
 
+## Feature Flags
+
+The module has no option for [browser feature flags](/web-analytics/feature-flags).
+In Nuxt, read flags with the
+[OpenFeature provider](/web-analytics/feature-flags/openfeature) instead.
+
 ## Track Custom Events
 
-Use the `WebAnalytics` instance injected into the Nuxt app.
+Import the functions from `@faststats/nuxt/client`. They work anywhere in your
+app, including outside components, such as in a Pinia store. You do not need to
+install `@faststats/web`.
 
 ```vue title="pages/pricing.vue"
 <script setup lang="ts">
-const { $faststats } = useNuxtApp();
+import { track } from "@faststats/nuxt/client";
 
 function buy() {
-	$faststats.track("purchase", { plan: "pro", price: 29 });
+	track("purchase", { plan: "pro", price: 29 });
 }
 </script>
 
@@ -68,6 +81,15 @@ function buy() {
 	<button type="button" @click="buy">Buy now</button>
 </template>
 ```
+
+`@faststats/nuxt/client` exports `track`, `identify`, `setTraits`,
+`setTraitsOnce`, `unsetTraits`, `reset`, `setConsent`, `setPageProperties`,
+`captureException`, and `flush`. Call them in the browser, from an event handler
+or `onMounted`, not during server rendering.
+
+The client itself is available as `useNuxtApp().$faststats`, for example to read
+`$faststats?.consent`. It is typed `WebAnalytics | undefined`: it is `undefined`
+on the server and when no site key is set.
 
 ## Track Server Errors
 
@@ -94,6 +116,7 @@ export default defineNuxtConfig({
 });
 ```
 
-The server plugin needs its own project token through `FASTSTATS_TOKEN`. Read
-the server section in [Error Tracking](/web-analytics/error-tracking) for the
-details.
+The server plugin reads your site key from `FASTSTATS_SITE_KEY`. It does not use
+`NUXT_PUBLIC_FASTSTATS_SITE_KEY` or the `faststats` options, so set it as well.
+See [Server Errors with Nitro](/web-analytics/error-tracking#server-errors-with-nitro)
+for the details.

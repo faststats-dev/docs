@@ -1,33 +1,5 @@
 import type { OpenAPIPageData } from "fumadocs-openapi/server";
-
-// Collect only the component definitions this operation uses. Mark a reference
-// before visiting its children so recursive schemas terminate.
-function componentsFor(
-	value: unknown,
-	components: Record<string, Record<string, unknown>>,
-) {
-	const result: Record<string, Record<string, unknown>> = {};
-	function visit(node: unknown) {
-		if (!node || typeof node !== "object") return;
-		if (
-			"$ref" in node &&
-			typeof node.$ref === "string" &&
-			node.$ref.startsWith("#/components/")
-		) {
-			const [, , group, name] = node.$ref.split("/");
-			const bucket = (result[group] ??= {});
-			if (Object.hasOwn(bucket, name)) return;
-			const definition = components[group]?.[name];
-			if (definition === undefined)
-				throw new Error("Unresolved OpenAPI reference: " + node.$ref);
-			bucket[name] = definition;
-			visit(definition);
-		}
-		for (const child of Object.values(node)) visit(child);
-	}
-	visit(value);
-	return result;
-}
+import { componentsFor } from "./openapi-operation";
 
 export function apiMarkdown(data: OpenAPIPageData) {
 	const { bundled: doc, id } = data.getSchema();

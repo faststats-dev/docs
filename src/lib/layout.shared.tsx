@@ -5,7 +5,7 @@ export function baseOptions(): BaseLayoutProps {
 	return {
 		nav: {
 			title: <SiteBrand />,
-			url: "/platform",
+			url: "/",
 		},
 	};
 }

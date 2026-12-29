@@ -2,9 +2,11 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "docs",
 	"compatibility_date": "2026-10-23",
-	// Fully static site: Cloudflare serves `dist` directly, including `_redirects`.
+	// Fully static site: Cloudflare serves `dist` directly, including `_redirects` and `_headers`.
 	"assets": {
 		"directory": "./dist",
+		// Links have no trailing slash. The default would redirect each of them.
+		"html_handling": "drop-trailing-slash",
 		"not_found_handling": "404-page",
 	},
 }
