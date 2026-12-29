@@ -136,6 +136,9 @@ The SDK trims names and ignores empty names and names that are not strings. Up
 to 20 calls made before the first `init()` are kept and sent once it runs; see
 [Early Calls](/web-analytics/javascript#early-calls).
 
+Property names can't contain dots. The SDK sends `cart.total` as `cart_total`
+and warns about it in the console.
+
 ### Reserved Names
 
 Names starting with `$` are reserved for built-in events, including ones added
@@ -164,7 +167,7 @@ flush();
 window.location.assign("/thanks");
 ```
 
-Each event carries its own `event_id` and `timestamp`, so a resent event is
+Each event carries its own `event_id`, which also holds its time, so a resent event is
 stored only once. That makes delivery safe to retry:
 
 - Events that fail to send, or that the collector asks for again, are retried
