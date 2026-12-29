@@ -24,6 +24,19 @@ function attribute(node: Element, name: string) {
 	return "";
 }
 
+/** Writes lines marked with `[!code ++]` or `[!code --]` as a plain diff. */
+function codeBlock(lang: string, code: string) {
+	const marker = /\s*(?:\/\/|#) \[!code (?:(\+)\+|(-)-)\]$/;
+	const lines = code.split("\n");
+	if (!lines.some((line) => marker.test(line))) return [lang, code];
+	const diff = lines.map((line) => {
+		const match = marker.exec(line);
+		const sign = match?.[1] ?? match?.[2] ?? " ";
+		return (sign + line.replace(marker, "")).trimEnd();
+	});
+	return ["diff", diff.join("\n")];
+}
+
 let releases: Promise<string[]> | undefined;
 export async function guideMarkdown(raw: string) {
 	const tree = mdxToMdast(raw);
@@ -112,14 +125,16 @@ export async function guideMarkdown(raw: string) {
 				return component(node);
 			case "mdxTextExpression":
 				return node.value.trim() === '" "' ? " " : node.value;
-			case "code":
+			case "code": {
+				const [lang, code] = codeBlock(node.lang ?? "", node.value);
 				return (
 					"```" +
-					[node.lang, node.meta].filter(Boolean).join(" ") +
+					[lang, node.meta].filter(Boolean).join(" ") +
 					"\n" +
-					node.value +
+					code +
 					"\n```"
 				);
+			}
 		}
 		const { start, end } = node.position!;
 		const source = raw.slice(start.offset, end.offset);
