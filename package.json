@@ -14,22 +14,22 @@
 		"typecheck": "astro sync && tsc --noEmit --runExternalCode"
 	},
 	"dependencies": {
-		"@astrojs/react": "7.1.11",
+		"@astrojs/react": "7.1.13",
 		"@base-ui/react": "1.10.0",
-		"@faststats/web": "0.16.0",
-		"@fontsource-variable/geist": "^6.0.1",
-		"@fontsource-variable/geist-mono": "^6.0.1",
-		"@fumadocs/astro": "0.5.0",
-		"astro": "^7.5.3",
+		"@faststats/web": "0.17.0",
+		"@fontsource-variable/geist": "^6.0.2",
+		"@fontsource-variable/geist-mono": "^6.0.2",
+		"@fumadocs/astro": "0.5.2",
+		"astro": "^7.5.8",
 		"cn": "0.5.2",
-		"fumadocs-core": "17.0.7",
-		"fumadocs-openapi": "13.0.3",
-		"fumadocs-ui": "17.0.7",
-		"lucide-react": "1.96.0",
+		"fumadocs-core": "17.0.10",
+		"fumadocs-openapi": "13.0.5",
+		"fumadocs-ui": "17.0.10",
+		"lucide-react": "1.98.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"satteri": "0.12.0",
-		"takumi-js": "^2.24.2"
+		"takumi-js": "^2.27.0"
 	},
 	"devDependencies": {
 		"@astrojs/ts-content-mapper": "^0.2.1",
