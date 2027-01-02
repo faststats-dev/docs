@@ -42,6 +42,7 @@ The request body contains one or more errors and metadata shared by the batch:
 			],
 			"handled": false,
 			"count": 1,
+			"labels": ["checkout"],
 			"context": {
 				"route": "/checkout"
 			}
@@ -68,18 +69,32 @@ The request body contains one or more errors and metadata shared by the batch:
 
 ### Error fields
 
-| Field     | Type             | Required | Description                                                                                                   |
-| --------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| `error`   | string           | yes      | Error type or exception class, such as `TypeError` or `java.lang.RuntimeException`.                           |
-| `message` | string           | no       | Human-readable error message.                                                                                 |
-| `stack`   | array of strings | no       | Stack trace lines in their original order.                                                                    |
-| `handled` | boolean          | no       | Whether application code handled the error. Defaults to `false`.                                              |
-| `count`   | integer          | no       | Number of identical occurrences represented by this item. Defaults to `1`; use a non-negative 32-bit integer. |
-| `buildId` | string           | no       | Build identifier for this error. Overrides the batch-level `buildId`.                                         |
-| `context` | any JSON value   | no       | Metadata specific to this error. Object keys override matching batch context keys.                            |
+| Field     | Type             | Required | Description                                                                                                          |
+| --------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `error`   | string           | yes      | Error type or exception class, such as `TypeError` or `java.lang.RuntimeException`.                                  |
+| `message` | string           | no       | Human-readable error message.                                                                                        |
+| `stack`   | array of strings | no       | Stack trace lines in their original order.                                                                           |
+| `handled` | boolean          | no       | Whether application code handled the error. Defaults to `false`.                                                     |
+| `count`   | integer          | no       | Number of identical occurrences represented by this item. Defaults to `1`; use a non-negative 32-bit integer.        |
+| `buildId` | string           | no       | Build identifier for this error. Overrides the batch-level `buildId`.                                                |
+| `context` | any JSON value   | no       | Metadata specific to this error. Object keys override matching batch context keys.                                   |
+| `labels`  | array of strings | no       | Labels to put on the error's issue, up to 10 per error. Any name of 1 to 48 characters works; see [Labels](#labels). |
 
 Keep stack frames as separate array entries. The collector joins them with
 newlines before grouping and applying source mappings.
+
+## Labels
+
+Send any names you like in `labels`; they don't have to exist in FastStats
+first. A name that matches one of the project's labels, regardless of case, uses
+that label. Any other name creates a new label, until the project has 100.
+
+Labels apply to the whole issue, not to a single occurrence. Each label is added
+to an issue once: if someone removes it in the dashboard, later occurrences
+don't add it back.
+
+Use a small, fixed set of names such as `checkout` or `payments`. Put values that
+vary, such as user IDs, in `context`.
 
 ## Supported languages
 
@@ -114,6 +129,20 @@ A report accepted into the ingestion queue returns `200 OK`:
 	"status": "success"
 }
 ```
+
+If some labels can't be used, for example because a name is too long or an error
+has more than 10, they are ignored and the error is still accepted. The `200 OK`
+response then carries a warning instead of `status`:
+
+```json
+{
+	"warnings": {
+		"labels": "Some labels were ignored: each error takes up to 10 names of 1 to 48 characters"
+	}
+}
+```
+
+New labels beyond the project's limit of 100 are skipped without a warning.
 
 The collector can also return:
 
