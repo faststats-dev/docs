@@ -96,14 +96,12 @@ export class Picture {
 	}
 
 	/**
-	 * Lets the bottom dissolve into the page below it: into its colour, or
-	 * without one into whatever is behind the canvas.
+	 * Lets the bottom dissolve into whatever is behind the canvas.
 	 */
-	mist(time: number, color?: string) {
+	mist(time: number) {
 		const { width, height, pixels } = this;
 		const deep = Math.round(Math.min(34, height * 0.2));
 		const top = height - deep;
-		const value = color ? packed(color) : 0;
 		for (let x = 0; x < width; x++) {
 			const swell =
 				Math.sin(x * 0.043 + time * 0.00016) * 0.13 +
@@ -113,7 +111,7 @@ export class Picture {
 				const row = top + y;
 				const share = (y / deep) * 1.35 - 0.12 + swell;
 				if (share > ORDER[(row & 7) * 8 + (x & 7)]!) {
-					pixels[row * width + x] = value;
+					pixels[row * width + x] = 0;
 				}
 			}
 		}

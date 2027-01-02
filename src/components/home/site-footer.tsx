@@ -10,8 +10,11 @@ const links = [
 	{ label: "Privacy", href: "https://faststats.dev/privacy" },
 ];
 
-/** Ends the page the way the marketing site does: the sun behind the name. */
-export function SiteFooter() {
+/**
+ * Ends the page the way the marketing site does: the sun behind the name.
+ * `plain` leaves only the links.
+ */
+export function SiteFooter({ plain }: { plain?: boolean }) {
 	return (
 		<footer className="frame-line-top relative mt-auto">
 			<nav
@@ -28,13 +31,15 @@ export function SiteFooter() {
 					</a>
 				))}
 			</nav>
-			<div className="mx-auto w-full max-w-6xl px-6 pt-4">
-				<PixelCanvas
-					paint={paintWordmark}
-					className="relative z-auto w-full"
-					style={{ aspectRatio: wordmarkRatio }}
-				/>
-			</div>
+			{!plain && (
+				<div className="mx-auto w-full max-w-6xl px-6 pt-4">
+					<PixelCanvas
+						paint={paintWordmark}
+						className="relative z-auto w-full"
+						style={{ aspectRatio: wordmarkRatio }}
+					/>
+				</div>
+			)}
 		</footer>
 	);
 }

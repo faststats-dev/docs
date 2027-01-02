@@ -1,4 +1,4 @@
-/* The marketing site's drawing style: large pixels, dashed lines, ink windows. */
+/* The marketing site's drawing style: large pixels and dashed lines. */
 
 .dither {
 	max-width: none;
@@ -17,83 +17,13 @@
 	);
 }
 
-@layer components {
-	.pixel-window {
-		margin-top: 2rem;
-		border: 2px solid var(--ink);
-		background: var(--window);
-		color: var(--foreground);
-	}
-}
-
-.pixel-window-bar {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-	height: 28px;
-	padding: 0 12px;
-	background: var(--ink);
-}
-
-.pixel-window-bar i {
-	width: 8px;
-	height: 8px;
-	background: #6b3a26;
-}
-
-.pixel-window-bar i:first-child {
-	background: #f9661a;
-}
-
-/* Pages that open on a scene: the navbar is white words on its sky. */
-.sky-page {
-	--sky-bar: #b93203;
-}
-
-.dark .sky-page {
-	--sky-bar: #0a0910;
-}
-
-.sky-page[data-night] {
-	--sky-bar: #170a06;
-}
-
-.sky-page > #nd-nav {
+/* The home page and the 404 page: the navbar lines up with their content. */
+.wide-page > #nd-nav {
 	--fd-layout-width: 72rem;
-	--sky-veil: rgb(255 255 255 / 0.16);
-	--color-fd-foreground: #ffffff;
-	--color-fd-muted-foreground: #ffffff;
-	--color-fd-accent: var(--sky-veil);
-	--color-fd-accent-foreground: #ffffff;
-	--color-fd-primary: #ffffff;
-	--color-fd-secondary: var(--sky-veil);
-	--color-fd-secondary-foreground: #ffffff;
-	--color-fd-background: var(--sky-veil);
-	--color-fd-border: rgb(255 255 255 / 0.28);
-	--primary: #ffffff;
-	color: #ffffff;
 }
 
-.sky-page > #nd-nav > * > :first-child {
+.wide-page > #nd-nav > * > :first-child {
 	padding-inline: 1.5rem;
-}
-
-.sky-page > #nd-nav > * {
-	border-color: transparent;
-	box-shadow: none;
-}
-
-.sky-page > #nd-nav > :not([class*="bg-fd-background"]) {
-	backdrop-filter: none;
-}
-
-.sky-page > #nd-nav > [class*="bg-fd-background"] {
-	background: color-mix(in srgb, var(--sky-bar) 88%, transparent);
-}
-
-.sky-page > #nd-nav a[data-active="true"] {
-	text-decoration: underline;
-	text-underline-offset: 0.35em;
 }
 
 /* The shelf on the home page. Every book is a page. */
@@ -178,17 +108,12 @@
 	margin-left: -20px;
 	padding: 8px 4px 0;
 	translate: 0 0;
-	color: #1a0a05;
+	color: var(--foreground);
 	cursor: pointer;
 }
 
 .shelf-cat > svg {
 	max-width: none;
-}
-
-/* A black cat would be lost against the night. */
-.dark .shelf-cat {
-	color: #ff8a35;
 }
 
 .cat-word {
@@ -222,14 +147,62 @@
 	}
 }
 
-.shelf-board {
-	border-top: 4px solid #6d1f08;
-	background: #451206;
+.shelf-board,
+.shelf-board-only {
+	--board: #451206;
 }
 
-.dark .shelf-board {
-	border-top-color: #2a1010;
-	background: #0f0709;
+.dark :is(.shelf-board, .shelf-board-only) {
+	--board: #6b4a3a;
+}
+
+.shelf-board {
+	border-top: 8px solid var(--board);
+}
+
+.shelf-board-only {
+	border-bottom: 8px solid var(--board);
+}
+
+/* A link in the colour of its section. */
+.choice {
+	display: flex;
+	align-items: center;
+	min-height: 48px;
+	padding-inline: 1.125rem;
+	background: color-mix(in srgb, var(--cover) 14%, var(--background));
+	font-size: 1rem;
+	font-weight: 500;
+	transition:
+		background-color 120ms,
+		color 120ms;
+}
+
+.dark .choice {
+	background: color-mix(in srgb, var(--cover) 24%, var(--background));
+}
+
+.choice:is(:hover, :focus-visible),
+.dark .choice:is(:hover, :focus-visible) {
+	background: var(--cover);
+	color: var(--text);
+}
+
+.choice:focus-visible {
+	outline: 2px solid var(--foreground);
+	outline-offset: 2px;
+}
+
+/* A book with a digit of 404 on its cover. */
+.book-digit {
+	--cover: #cf3a04;
+	--band: #ffbd6b;
+	--text: #ffffff;
+	width: 104px;
+	height: 208px;
+	font-size: 5rem;
+	font-weight: 500;
+	line-height: 1;
 }
 
 .shelf-label {
@@ -238,26 +211,25 @@
 	align-items: center;
 	min-width: 0;
 	min-height: 48px;
-	color: #ffe2a3;
+	color: var(--foreground);
 	font-size: 1rem;
 	font-weight: 500;
 	line-height: 1.15;
 }
 
 .shelf-label:hover {
-	color: #ffffff;
+	color: var(--primary);
 	text-decoration: underline;
 	text-underline-offset: 0.3em;
 }
 
 .shelf-label:focus-visible {
-	outline: 2px solid #ffffff;
+	outline: 2px solid var(--primary);
 	outline-offset: -2px;
 }
 
 @media (max-width: 40rem) {
 	.shelf-label {
-		padding-inline: 4px;
 		font-size: 0.875rem;
 	}
 }

@@ -1,23 +1,17 @@
-import { cn } from "cn";
 import type { ReactNode } from "react";
 
-/** The title of a page that opens on a scene. */
+/** The title of a page outside the docs layout. */
 export function HeroHeading({
 	id,
-	className,
 	children,
 }: {
 	id: string;
-	className: string;
 	children: ReactNode;
 }) {
 	return (
 		<h1
 			id={id}
-			className={cn(
-				"text-[2.75rem]/[1.02] font-medium tracking-[-0.05em] text-balance sm:text-7xl/[0.98] lg:text-[5.25rem]/[0.96]",
-				className,
-			)}
+			className="text-[2.5rem]/[1.05] font-medium tracking-[-0.045em] text-balance sm:text-6xl/[1.02]"
 		>
 			{children}
 		</h1>
@@ -34,7 +28,7 @@ export function SectionHeading({
 	return (
 		<h2
 			id={id}
-			className="text-4xl/[1.06] font-medium tracking-[-0.045em] text-balance sm:text-[3.5rem]/[1.02]"
+			className="text-3xl/[1.1] font-medium tracking-[-0.04em] text-balance sm:text-4xl/[1.1]"
 		>
 			{children}
 		</h2>
